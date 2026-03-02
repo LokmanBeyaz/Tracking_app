@@ -1,0 +1,64 @@
+{
+  "common": {
+    "app_name": "Price Tracker",
+    "error": "Error",
+    "success": "Success",
+    "email_label": "Email",
+    "email_hint": "email@example.com",
+    "password_label": "Password",
+    "password_hint": "••••••••",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "loading": "Loading..."
+  },
+  "login": {
+    "title": "Welcome Back",
+    "subtitle": "Log in to your account to continue.",
+    "forgot_password": "Forgot Password?",
+    "submit_btn": "Login",
+    "no_account": "Don't have an account? Sign Up",
+    "empty_fields_error": "Please enter your email and password.",
+    "invalid_email": "Please enter a valid email address."
+  },
+  "register": {
+    "title": "Create Account",
+    "subtitle": "Enter your details to sign up",
+    "name_label": "Full Name",
+    "name_hint": "Enter your full name",
+    "password_retry_label": "Confirm Password",
+    "submit_btn": "Sign Up",
+    "has_account": "Already have an account? Login",
+    "success_msg": "Registration successful! You can now log in.",
+    "password_match_error": "Passwords do not match.",
+    "empty_fields_error": "Please fill in all fields.",
+    "invalid_email": "Please enter a valid @gmail.com address.",
+    "password_length_error": "Password must be at least 6 characters."
+  },
+  "home": {
+    "logout_confirm_title": "Logout",
+    "logout_confirm_msg": "Are you sure you want to log out?",
+    "title": "My Tracking List",
+    "welcome": "Hello, {name}",
+    "empty_list": "You are not tracking any products yet.",
+    "add_first": "Press + button to add your first product.",
+    "current_price": "Current Price",
+    "target_price": "Target",
+    "logout": "Logout"
+  },
+  "product": {
+    "invalid_url": "Please enter a valid product link.",
+    "invalid_price": "Please enter a valid price.",
+    "success_add": "Product added to tracking!",
+    "add_title": "Track Product",
+    "url_label": "Product Link",
+    "url_hint": "Product URL...",
+    "target_label": "Target Price",
+    "add_btn": "Start Tracking"
+  },
+  "forgot_password": {
+    "title": "Forgot your password?",
+    "subtitle": "Enter your registered email address to reset your password.",
+    "submit_btn": "Send Reset Link",
+    "back_btn": "Go Back"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "common": {
+    "app_name": "Fiyat Takip",
+    "error": "Hata",
+    "success": "Başarılı",
+    "email_label": "E-posta",
+    "email_hint": "eposta@ornek.com",
+    "password_label": "Şifre",
+    "password_hint": "••••••••",
+    "cancel": "Vazgeç",
+    "confirm": "Onayla",
+    "loading": "Yükleniyor..."
+  },
+  "login": {
+    "title": "Tekrar Hoş Geldiniz",
+    "subtitle": "Devam etmek için hesabınıza giriş yapın.",
+    "forgot_password": "Şifremi Unuttum",
+    "submit_btn": "Giriş Yap",
+    "no_account": "Hesabın yok mu? Kayıt Ol",
+    "empty_fields_error": "Lütfen e-posta ve şifrenizi girin.",
+    "invalid_email": "Lütfen geçerli bir e-posta adresi girin."
+  },
+  "register": {
+    "title": "Hesap Oluştur",
+    "subtitle": "Kayıt olmak için bilgilerinizi girin",
+    "name_label": "Ad Soyad",
+    "name_hint": "Adınızı ve soyadınızı girin",
+    "password_retry_label": "Şifre Tekrar",
+    "submit_btn": "Kayıt Ol",
+    "has_account": "Zaten hesabın var mı? Giriş Yap",
+    "success_msg": "Kayıt başarılı! Giriş yapabilirsiniz.",
+    "password_match_error": "Şifreler uyuşmuyor.",
+    "empty_fields_error": "Lütfen tüm alanları doldurun.",
+    "invalid_email": "Lütfen geçerli bir @gmail.com adresi girin.",
+    "password_length_error": "Şifre en az 6 karakter olmalıdır."
+  },
+  "home": {
+    "logout_confirm_title": "Çıkış Yap",
+    "logout_confirm_msg": "Hesabınızdan çıkış yapmak istediğinize emin misiniz?",
+    "title": "Takip Listem",
+    "welcome": "Merhaba, {name}",
+    "empty_list": "Henüz takip ettiğin bir ürün yok.",
+    "add_first": "İlk ürününü eklemek için + butonuna bas.",
+    "current_price": "Güncel Fiyat",
+    "target_price": "Hedef",
+    "logout": "Çıkış Yap"
+  },
+  "product": {
+    "invalid_url": "Lütfen geçerli bir ürün linki girin.",
+    "invalid_price": "Lütfen geçerli bir fiyat girin.",
+    "success_add": "Ürün takibe alındı!",
+    "add_title": "Ürün Takip Et",
+    "url_label": "Ürün Linki",
+    "url_hint": "Hepsiburada, Trendyol linki...",
+    "target_label": "Hedef Fiyat",
+    "add_btn": "Takibi Başlat"
+  },
+  "forgot_password": {
+    "title": "Parolanızı mı unuttunuz?",
+    "subtitle": "Şifrenizi sıfırlamak için kayıtlı e-posta adresinizi girin.",
+    "submit_btn": "Sıfırlama Linki Gönder",
+    "back_btn": "Geri Dön"
+  }
+}

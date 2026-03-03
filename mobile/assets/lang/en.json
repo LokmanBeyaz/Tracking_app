@@ -60,5 +60,34 @@
     "subtitle": "Enter your registered email address to reset your password.",
     "submit_btn": "Send Reset Link",
     "back_btn": "Go Back"
+  },
+  "profile": {
+    "title": "Profile Settings",
+    "account_info": "Account Information",
+    "account_desc": "You can update your profile information here.",
+    "name_label": "Full Name",
+    "name_hint": "Enter your name",
+    "password_label": "New Password",
+    "password_hint": "Password",
+    "password_note": "Account name and password can only be changed once a day.",
+    "notifications_label": "Notifications",
+    "notifications_desc": "Manage app notifications",
+    "update_btn": "Update",
+    "success_msg": "Profile successfully updated.",
+    "error_msg": "An error occurred while updating the profile.",
+    "permission_title": "Notification Permission",
+    "permission_desc": "To receive price drop and target price alerts, you need to grant notification permission. Do you approve?",
+    "permission_accept": "Allow",
+    "permission_deny": "Later",
+    "permission_settings_desc": "Notification permission is disabled in your device settings. Do you want to go to settings to change it?",
+    "permission_settings_btn": "Go to Settings"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "today": "TODAY",
+    "yesterday": "YESTERDAY",
+    "empty": "You don't have any notifications yet.",
+    "price_drop": "Price Drop!",
+    "target_reached": "Your target price has been reached."
   }
 }

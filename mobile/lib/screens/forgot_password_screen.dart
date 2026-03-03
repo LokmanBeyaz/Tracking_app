@@ -78,7 +78,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         },
       );
     } else {
-      final error = ref.read(authProvider).errorMessage;
+      final String? error = ref.read(authProvider).errorMessage;
 
       // Hatalı durumlarda AlertDialog (Popup) gösterimi
       showDialog(
@@ -92,10 +92,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 Text('common.error'.tr()),
               ],
             ),
-            content: Text(error ?? 'Bilinmeyen bir hata oluştu.'),
+            content: Text(
+              error?.isNotEmpty == true
+                  ? error!
+                  : 'Bu e-posta adresine kayıtlı bir hesap bulunamadı.',
+            ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(), // Dialog'u kapat
+                onPressed: () {
+                  Navigator.of(
+                    context,
+                  ).pop(); // Sadece popup'ı kapatır, login'e atmaz
+                },
                 child: const Text('Tamam'),
               ),
             ],

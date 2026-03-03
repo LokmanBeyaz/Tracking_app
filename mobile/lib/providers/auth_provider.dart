@@ -130,6 +130,50 @@ class AuthController extends StateNotifier<AuthState> {
       return false;
     }
   }
+
+  // PROFİL BİLGİLERİNİ GÜNCELLE
+  Future<bool> updateProfile(String? fullName, String? newPassword) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      final token = state.token;
+      if (token == null) {
+        throw Exception("Kullanıcı oturumu bulunamadı.");
+      }
+
+      await _authService.updateProfile(
+        token: token,
+        fullName: fullName,
+        newPassword: newPassword,
+      );
+
+      // Başarılı olursa, local state'deki fullName'i de güncelle (şifre state'de tutulmaz)
+      if (fullName != null && fullName.isNotEmpty && state.user != null) {
+        final updatedUser = UserModel(
+          id: state.user!.id,
+          fullName: fullName,
+          email: state.user!.email,
+          token: state.user!.token,
+        );
+
+        state = state.copyWith(user: updatedUser, isLoading: false);
+
+        // Cihaz hafızasındaki (SharedPreferences) ismi de güncelle
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_name', fullName);
+      } else {
+        state = state.copyWith(isLoading: false);
+      }
+
+      return true;
+    } catch (e) {
+      String errorMsg = e.toString();
+      if (errorMsg.startsWith('Exception: ')) {
+        errorMsg = errorMsg.replaceFirst('Exception: ', '');
+      }
+      state = state.copyWith(isLoading: false, errorMessage: errorMsg);
+      return false;
+    }
+  }
 }
 
 final authProvider = StateNotifierProvider<AuthController, AuthState>((ref) {

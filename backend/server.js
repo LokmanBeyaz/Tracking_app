@@ -6,9 +6,10 @@ require('dotenv').config();
 
 const authRoutes = require('./src/routes/authRoutes');
 const productRoutes = require('./src/routes/productRoutes');
+const notificationRoutes = require('./src/routes/notificationRoutes');
 
 // checkPrices fonksiyonunu da import ettik
-const { startCronJob, checkPrices } = require('./src/jobs/priceCheckJob'); 
+const { startCronJob, checkPrices } = require('./src/jobs/priceCheckJob');
 
 const app = express();
 
@@ -16,10 +17,11 @@ app.use(cors());
 app.use(bodyParser.json());
 
 connectDB();
-startCronJob(); 
+startCronJob();
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // !!! TEST İÇİN MANUEL TETİKLEME ROTASI !!!
 // Tarayıcıdan http://localhost:3000/test-cron adresine gidince job çalışacak.

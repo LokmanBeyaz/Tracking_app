@@ -60,5 +60,34 @@
     "subtitle": "Şifrenizi sıfırlamak için kayıtlı e-posta adresinizi girin.",
     "submit_btn": "Sıfırlama Linki Gönder",
     "back_btn": "Geri Dön"
+  },
+  "profile": {
+    "title": "Profil Ayarları",
+    "account_info": "Hesap Bilgileri",
+    "account_desc": "Profil bilgilerinizi buradan güncelleyebilirsiniz.",
+    "name_label": "Ad Soyad",
+    "name_hint": "Adınızı girin",
+    "password_label": "Yeni Şifre",
+    "password_hint": "Şifre",
+    "password_note": "Hesap adı ve şifre yalnızca günde 1 kez değiştirilebilir.",
+    "notifications_label": "Bildirimler",
+    "notifications_desc": "Uygulama bildirimlerini yönetin",
+    "update_btn": "Güncelle",
+    "success_msg": "Profil bilgileriniz başarıyla güncellendi.",
+    "error_msg": "Profil güncellenirken bir hata oluştu.",
+    "permission_title": "Bildirim İzni",
+    "permission_desc": "Uygulamanın size fiyat düşüşü ve hedef fiyat uyarıları gönderebilmesi için bildirim izni vermeniz gerekiyor. Onaylıyor musunuz?",
+    "permission_accept": "İzin Ver",
+    "permission_deny": "Daha Sonra",
+    "permission_settings_desc": "Bildirim izni cihaz ayarlarınızdan kapalı görünüyor. Değiştirmek için ayarlara gitmek ister misiniz?",
+    "permission_settings_btn": "Ayarlara Git"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "today": "BUGÜN",
+    "yesterday": "DÜN",
+    "empty": "Henüz bildiriminiz yok.",
+    "price_drop": "Fiyat Düştü!",
+    "target_reached": "Hedef fiyatınıza ulaşıldı."
   }
 }

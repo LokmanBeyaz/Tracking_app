@@ -12,12 +12,11 @@ import 'package:tracking_app/screens/register_screen.dart';
 // YENİ EKLENEN İMPORTLAR
 import 'package:tracking_app/screens/product_detail_screen.dart';
 import 'package:tracking_app/screens/forgot_password_screen.dart';
+import 'package:tracking_app/screens/password_reset_success_screen.dart';
 import 'package:tracking_app/models/product_model.dart';
 
 // Provider ile Router'ı sarmalıyoruz ki state değişimini dinlesin
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
-
   return GoRouter(
     // Eğer giriş yapıldıysa /home, yapılmadıysa /login
     initialLocation: '/login',
@@ -26,7 +25,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     ), // State değişince router tetiklenir
 
     redirect: (context, state) {
-      final isLoggedIn = authState.isAuthenticated;
+      // ref.read ile sadece auth durumunu okuyoruz, böylece router yeniden build edilmiyor
+      final isLoggedIn = ref.read(authProvider).isAuthenticated;
       final isLoggingIn = state.uri.toString() == '/login';
       final isRegistering = state.uri.toString() == '/register';
 
@@ -47,6 +47,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/reset-success',
+        builder: (context, state) => const PasswordResetSuccessScreen(),
       ),
       GoRoute(path: '/home', builder: (context, state) => const MainScreen()),
 

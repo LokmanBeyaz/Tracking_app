@@ -54,14 +54,58 @@ class AuthService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return true;
-      } else {
-        throw Exception(response.data['message'] ?? 'İşlem başarısız');
+      }
+      return false;
+    } on DioException catch (e) {
+      if (e.response != null) {
+        final statusCode = e.response!.statusCode;
+        final message =
+            e.response!.data['message'] ?? 'Bilinmeyen bir hata oluştu.';
+
+        if (statusCode == 404) {
+          throw Exception('Bu e-posta adresine kayıtlı bir hesap bulunamadı.');
+        } else if (statusCode == 429) {
+          throw Exception(
+            'Günlük şifre sıfırlama limitine ulaştınız. Lütfen yarın tekrar deneyin.',
+          );
+        } else {
+          throw Exception(message);
+        }
+      }
+      throw Exception('Bağlantı hatası oluştu. Sunucuya ulaşılamıyor.');
+    } catch (e) {
+      throw Exception('Beklenmedik bir hata oluştu: $e');
+    }
+  }
+
+  // Profil Güncelleme
+  Future<void> updateProfile({
+    required String token,
+    String? fullName,
+    String? newPassword,
+  }) async {
+    try {
+      final response = await _dio.put(
+        '${ApiConstants.baseUrl}/auth/profile',
+        data: {
+          if (fullName != null && fullName.isNotEmpty) 'fullName': fullName,
+          if (newPassword != null && newPassword.isNotEmpty)
+            'newPassword': newPassword,
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode == 200) {
+        return; // İşlem başarılı
       }
     } on DioException catch (e) {
-      if (e.response != null && e.response?.data != null) {
-        throw Exception(e.response!.data['message'] ?? 'İşlem başarısız');
+      if (e.response != null) {
+        final message = e.response?.data['message'] ?? 'Güncelleme hatası.';
+        throw Exception(message);
       }
-      throw Exception('Bağlantı hatası oluştu');
+      throw Exception('Bağlantı hatası oluştu. Sunucuya ulaşılamıyor.');
+    } catch (e) {
+      throw Exception('Beklenmedik bir hata oluştu: $e');
     }
   }
 }

@@ -16,7 +16,8 @@
     "subtitle": "Devam etmek için hesabınıza giriş yapın.",
     "forgot_password": "Şifremi Unuttum",
     "submit_btn": "Giriş Yap",
-    "no_account": "Hesabın yok mu? Kayıt Ol",
+    "no_account_q": "Hesabın yok mu? ",
+    "no_account_link": "Kayıt Ol",
     "empty_fields_error": "Lütfen e-posta ve şifrenizi girin.",
     "invalid_email": "Lütfen geçerli bir e-posta adresi girin."
   },
@@ -27,11 +28,12 @@
     "name_hint": "Adınızı ve soyadınızı girin",
     "password_retry_label": "Şifre Tekrar",
     "submit_btn": "Kayıt Ol",
-    "has_account": "Zaten hesabın var mı? Giriş Yap",
+    "has_account_q": "Zaten hesabın var mı? ",
+    "has_account_link": "Giriş Yap",
     "success_msg": "Kayıt başarılı! Giriş yapabilirsiniz.",
     "password_match_error": "Şifreler uyuşmuyor.",
     "empty_fields_error": "Lütfen tüm alanları doldurun.",
-    "invalid_email": "Lütfen geçerli bir @gmail.com adresi girin.",
+    "invalid_email": "Lütfen geçerli bir e-posta adresi girin.",
     "password_length_error": "Şifre en az 6 karakter olmalıdır."
   },
   "home": {
@@ -87,7 +89,7 @@
     "today": "BUGÜN",
     "yesterday": "DÜN",
     "empty": "Henüz bildiriminiz yok.",
-    "price_drop": "Fiyat Düştü!",
-    "target_reached": "Hedef fiyatınıza ulaşıldı."
+    "price_drop_title": "Ürününüz hedef fiyatınızın altında! \uD83C\uDF89",
+    "price_drop_desc": "*{product_name}* adlı ürününüz hedeflediğiniz fiyatı geçip *{target_price}* altına inerek *{current_price}* seviyesine geldi!"
   }
 }

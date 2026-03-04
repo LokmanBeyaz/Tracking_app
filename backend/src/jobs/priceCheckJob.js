@@ -62,7 +62,7 @@ const checkPrices = async () => {
 
                 if (usersToNotify.recordset.length > 0) {
                     for (const user of usersToNotify.recordset) {
-                        const message = `Fiyat Düştü! ${newData.price} TL (Hedefin: ${user.TargetPrice})`;
+                        const message = `${product.ProductName} ürününüzün fiyatı düştü ${newData.price} TL (Hedef fiyat: ${user.TargetPrice} TL)`;
 
                         await pool.request()
                             .input('UID', sql.Int, user.UserID)
@@ -89,11 +89,11 @@ const checkPrices = async () => {
 };
 
 const startCronJob = () => {
-    // Her 2 dakikada bir çalış
-    cron.schedule('*/10 * * * *', () => {
+    // Günde 4 kez çalış (09:00, 13:00, 18:00, 21:00)
+    cron.schedule('0 9,13,18,21 * * *', () => {
         checkPrices();
     });
-    console.log('⏳ Otomatik fiyat takip servisi başlatıldı (Her 2 dakikada bir).');
+    console.log('⏳ Otomatik fiyat takip servisi başlatıldı (Günde 4 kez: 09:00, 13:00, 18:00, 21:00).');
 };
 
 // checkPrices fonksiyonunu da dışarı aktarıyoruz ki server.js'den manuel çağırabilelim

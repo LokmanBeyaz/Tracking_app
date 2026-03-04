@@ -16,7 +16,8 @@
     "subtitle": "Log in to your account to continue.",
     "forgot_password": "Forgot Password?",
     "submit_btn": "Login",
-    "no_account": "Don't have an account? Sign Up",
+    "no_account_q": "Don't have an account? ",
+    "no_account_link": "Sign Up",
     "empty_fields_error": "Please enter your email and password.",
     "invalid_email": "Please enter a valid email address."
   },
@@ -27,11 +28,12 @@
     "name_hint": "Enter your full name",
     "password_retry_label": "Confirm Password",
     "submit_btn": "Sign Up",
-    "has_account": "Already have an account? Login",
+    "has_account_q": "Already have an account? ",
+    "has_account_link": "Login",
     "success_msg": "Registration successful! You can now log in.",
     "password_match_error": "Passwords do not match.",
     "empty_fields_error": "Please fill in all fields.",
-    "invalid_email": "Please enter a valid @gmail.com address.",
+    "invalid_email": "Please enter a valid email address.",
     "password_length_error": "Password must be at least 6 characters."
   },
   "home": {
@@ -87,7 +89,7 @@
     "today": "TODAY",
     "yesterday": "YESTERDAY",
     "empty": "You don't have any notifications yet.",
-    "price_drop": "Price Drop!",
-    "target_reached": "Your target price has been reached."
+    "price_drop_title": "Your product is below your target price! \uD83C\uDF89",
+    "price_drop_desc": "Your product *{product_name}* has dropped below your target of *{target_price}* and is now at *{current_price}*!"
   }
 }

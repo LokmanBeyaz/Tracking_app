@@ -211,11 +211,25 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
     final bgColor = isRead ? Colors.transparent : unreadBgColor;
 
     String titleText = notif["Title"] ?? 'Bildirim';
-    if (titleText.startsWith("notifications.")) {
+    String messageText = notif["Message"] ?? '';
+
+    // Check if we need to use dynamic translations
+    if (notif['Type'] == 'PriceDrop' || notif['Type'] == 'price_drop') {
+      titleText = 'Fiyat Düştü! 🎉';
+
+      final String pName = notif['ProductName'] ?? 'Ürün';
+      final String tPrice = notif['TargetPrice']?.toString() ?? 'hedef';
+      final String cPrice = notif['CurrentPrice']?.toString() ?? 'fiyat';
+
+      messageText =
+          '$pName ürününüzün fiyatı düştü $cPrice TL (Hedef fiyat: $tPrice TL)';
+    } else if (titleText.startsWith("notifications.")) {
       titleText = titleText.tr();
     }
 
     final int notifId = notif["NotificationID"] ?? 0;
+    final ProductModel pm = ProductModel.fromJson(notif);
+    final String imageUrl = pm.imageUrl;
 
     // Zaman formatı güvenliği
     String timeStr = "";
@@ -259,19 +273,37 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Sol Tarafta Resim Gösterimi
               Container(
-                padding: const EdgeInsets.all(12),
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
-                  color: _getColorForType(notif['Type']).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isDark ? Colors.white10 : Colors.black12,
+                  ),
                 ),
-                child: Icon(
-                  _getIconForType(notif['Type']),
-                  color: _getColorForType(notif['Type']),
-                  size: 24,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: imageUrl.isNotEmpty
+                      ? Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Icon(
+                            Icons.image_not_supported,
+                            color: subtitleColor,
+                            size: 24,
+                          ),
+                        )
+                      : Icon(
+                          _getIconForType(notif['Type']),
+                          color: _getColorForType(notif['Type']),
+                          size: 24,
+                        ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,25 +311,28 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          titleText,
-                          style: TextStyle(
-                            fontWeight: isRead
-                                ? FontWeight.normal
-                                : FontWeight.bold,
-                            fontSize: 14,
-                            color: textColor,
+                        Expanded(
+                          child: Text(
+                            titleText,
+                            style: TextStyle(
+                              fontWeight: isRead
+                                  ? FontWeight.normal
+                                  : FontWeight.bold,
+                              fontSize: 14,
+                              color: textColor,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           timeStr,
                           style: TextStyle(fontSize: 11, color: subtitleColor),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      notif["Message"] ?? '',
+                      messageText,
                       style: TextStyle(
                         fontSize: 13,
                         color: subtitleColor,

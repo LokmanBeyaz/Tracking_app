@@ -42,28 +42,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Çıkış Yap', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
-        content: Text('Hesabınızdan çıkış yapmak istediğinize emin misiniz?', style: GoogleFonts.poppins()),
+        title: Text(
+          'Çıkış Yap',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Hesabınızdan çıkış yapmak istediğinize emin misiniz?',
+          style: GoogleFonts.poppins(),
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         actions: [
           TextButton(
             onPressed: () => context.pop(),
-            child: Text('Vazgeç', style: GoogleFonts.poppins(color: Colors.grey, fontWeight: FontWeight.bold)),
+            child: Text(
+              'Vazgeç',
+              style: GoogleFonts.poppins(
+                color: Colors.grey,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               context.pop(); // Diyaloğu kapat
-              ref.read(authProvider.notifier).logout(); // Oturumu sil
-              context.go('/login'); // Giriş ekranına yönlendir
+              await ref.read(authProvider.notifier).logout(); // Oturumu sil
+              // Yönlendirmeyi artık app_router.dart otomatik yapacak.
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red.shade50,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             child: Text(
               'Çıkış Yap',
-              style: GoogleFonts.poppins(color: Colors.red, fontWeight: FontWeight.bold),
+              style: GoogleFonts.poppins(
+                color: Colors.red,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -89,26 +106,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Ana Sayfa", style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.bold)),
-            Text("Hoş geldin, $userName", style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey)),
+            Text(
+              "Ana Sayfa",
+              style: GoogleFonts.poppins(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              "Hoş geldin, $userName",
+              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+            ),
           ],
         ),
         actions: [
           // ARAMA BUTONU
           IconButton(
             onPressed: () {
-              showSearch(context: context, delegate: ProductSearchDelegate(productState.products));
-            }, 
-            icon: const Icon(Icons.search, size: 26)
+              showSearch(
+                context: context,
+                delegate: ProductSearchDelegate(productState.products),
+              );
+            },
+            icon: const Icon(Icons.search, size: 26),
           ),
           // BİLDİRİM BUTONU
           IconButton(
-            onPressed: () => context.push('/notifications'), 
-            icon: const Icon(Icons.notifications_none, size: 26)
+            onPressed: () => context.push('/notifications'),
+            icon: const Icon(Icons.notifications_none, size: 26),
           ),
           // ÇIKIŞ BUTONU (YENİ EKLENDİ)
           IconButton(
-            onPressed: _showLogoutDialog, 
+            onPressed: _showLogoutDialog,
             icon: const Icon(Icons.logout, size: 24, color: Colors.redAccent),
             tooltip: "Çıkış Yap",
           ),
@@ -123,7 +152,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
 
       body: RefreshIndicator(
-        onRefresh: () async => await ref.read(productProvider.notifier).loadProducts(),
+        onRefresh: () async =>
+            await ref.read(productProvider.notifier).loadProducts(),
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -132,7 +162,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF4E6AFF),
                 borderRadius: BorderRadius.circular(24),
-                boxShadow: [BoxShadow(color: const Color(0xFF4E6AFF).withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))],
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF4E6AFF).withOpacity(0.3),
+                    blurRadius: 15,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -140,35 +176,62 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Toplam Tasarruf", style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12)),
+                      Text(
+                        "Toplam Tasarruf",
+                        style: GoogleFonts.poppins(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
-                        NumberFormat.currency(locale: 'tr_TR', symbol: '₺').format(totalSavings),
-                        style: GoogleFonts.poppins(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+                        NumberFormat.currency(
+                          locale: 'tr_TR',
+                          symbol: '₺',
+                        ).format(totalSavings),
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: const Icon(Icons.trending_down, color: Colors.white),
-                  )
+                  ),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 24),
 
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text("Takip Listesi", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(
+                  "Takip Listesi",
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
 
             if (productState.isLoading)
-              const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: CircularProgressIndicator(),
+                ),
+              )
             else if (productState.products.isEmpty)
               _buildEmptyState()
             else
@@ -176,9 +239,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: productState.products.length,
-                itemBuilder: (context, index) => ProductCard(product: productState.products[index]),
+                itemBuilder: (context, index) =>
+                    ProductCard(product: productState.products[index]),
               ),
-              
+
             const SizedBox(height: 60),
           ],
         ),
@@ -191,9 +255,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: Column(
         children: [
           const SizedBox(height: 40),
-          Icon(Icons.add_shopping_cart, size: 60, color: Colors.grey.withOpacity(0.5)),
+          Icon(
+            Icons.add_shopping_cart,
+            size: 60,
+            color: Colors.grey.withOpacity(0.5),
+          ),
           const SizedBox(height: 10),
-          Text("Henüz ürün eklenmedi.", style: GoogleFonts.poppins(color: Colors.grey)),
+          Text(
+            "Henüz ürün eklenmedi.",
+            style: GoogleFonts.poppins(color: Colors.grey),
+          ),
         ],
       ),
     );

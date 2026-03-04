@@ -119,40 +119,55 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Figma renkleri (Login/Register ile aynı palet)
+    final scaffoldBg = isDark
+        ? const Color(0xFF0F1423)
+        : const Color(0xFFF8F9FB);
+    final inputBg = isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB);
+    final inputBorderColor = isDark
+        ? Colors.transparent
+        : const Color(0xFFE5E7EB);
+    final inputTextColor = isDark ? Colors.white : const Color(0xFF111827);
+    final labelColor = isDark ? Colors.white : const Color(0xFF111827);
+    final hintColor = isDark
+        ? const Color(0xFF6B7280)
+        : const Color(0xFF9CA3AF);
+    final primaryBlue = const Color(0xFF2563EB);
 
     return Scaffold(
+      backgroundColor: scaffoldBg,
+      appBar: AppBar(
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back,
+            color: isDark ? Colors.white : primaryBlue,
+          ),
+          onPressed: () => context.pop(),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 20.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // // Geri Butonu (Top Left)
-                // Align(
-                //   alignment: Alignment.centerLeft,
-                //   child: IconButton(
-                //     icon: const Icon(Icons.arrow_back),
-                //     onPressed: () => context.pop(),
-                //   ),
-                // ),
-                // const SizedBox(height: 16),
-
-                // Logo Alanı
+                // Logo
                 Center(
-                  child: Container(
-                    height: 80,
-                    width: 80,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Icon(
-                      Icons.show_chart,
-                      size: 40,
-                      color: Theme.of(context).primaryColor,
-                    ),
+                  child: Image.asset(
+                    isDark
+                        ? 'assets/images/logo_white.png'
+                        : 'assets/images/logo_blue.png',
+                    height: 150, // Login ile aynı boyut
+                    fit: BoxFit.contain,
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -161,32 +176,61 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 Center(
                   child: Text(
                     'forgot_password.title'.tr(),
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    style: TextStyle(
+                      fontSize: 24,
                       fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : const Color(0xFF111827),
                     ),
                     textAlign: TextAlign.center,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Center(
                   child: Text(
                     'forgot_password.subtitle'.tr(),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: Colors.grey),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: isDark
+                          ? const Color(0xFF9CA3AF)
+                          : const Color(0xFF6B7280),
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 40),
 
-                // Email Input
-                _buildLabel('common.email_label'.tr()),
+                // E-posta
+                _buildLabel('common.email_label'.tr(), labelColor),
                 TextField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                  style: TextStyle(color: inputTextColor, fontSize: 15),
                   decoration: InputDecoration(
                     hintText: 'common.email_hint'.tr(),
-                    prefixIcon: const Icon(Icons.email_outlined),
+                    hintStyle: TextStyle(color: hintColor, fontSize: 14),
+                    filled: true,
+                    fillColor: inputBg,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: isDark
+                          ? BorderSide.none
+                          : BorderSide(color: inputBorderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: isDark
+                          ? BorderSide.none
+                          : BorderSide(color: inputBorderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: primaryBlue, width: 2),
+                    ),
+                    prefixIcon: Icon(Icons.email, color: hintColor, size: 20),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -194,35 +238,40 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 // Gönder Butonu
                 SizedBox(
                   width: double.infinity,
+                  height: 54,
                   child: ElevatedButton(
                     onPressed: authState.isLoading ? null : _handleReset,
-                    child: authState.isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text('forgot_password.submit_btn'.tr()),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Geri Dön Butonu
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () => context.pop(),
-                    icon: const Icon(Icons.chevron_left),
-                    label: Text(
-                      'forgot_password.back_btn'.tr(),
-                      style: TextStyle(
-                        color: Theme.of(context).primaryColor,
-                        fontWeight: FontWeight.bold,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryBlue,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
+                    child: authState.isLoading
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 3,
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.send_rounded, size: 18),
+                              const SizedBox(width: 10),
+                              Text(
+                                'forgot_password.submit_btn'.tr(),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
                 ),
               ],
@@ -233,10 +282,17 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     );
   }
 
-  Widget _buildLabel(String text) {
+  Widget _buildLabel(String text, Color color) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0, left: 4),
-      child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
+          color: color,
+        ),
+      ),
     );
   }
 }

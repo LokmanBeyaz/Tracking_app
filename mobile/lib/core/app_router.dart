@@ -35,6 +35,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/home';
       }
 
+      // Eğer giriş YAPMAMIŞSA ve açık olmaması gereken şifreli sayfalardaysa -> login'e gönder
+      final isAuthRoute =
+          isLoggingIn ||
+          isRegistering ||
+          state.uri.toString() == '/forgot-password' ||
+          state.uri.toString() == '/reset-success';
+      if (!isLoggedIn && !isAuthRoute) {
+        return '/login';
+      }
+
       return null; // Değişiklik yapma
     },
 

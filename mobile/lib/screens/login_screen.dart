@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../providers/auth_provider.dart';
+import '../utils/app_logger.dart';
+import '../widgets/common/app_text_field.dart';
+import '../widgets/common/app_button.dart';
+import '../widgets/common/auth_header.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -16,91 +20,67 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _isObscure = true;
 
-  // Giriş İşlemi
-  // Giriş İşlemi
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
   void _handleLogin() async {
-    // Klavye açıksa kapat
     FocusScope.of(context).unfocus();
 
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
-    // 1. KONTROL: ALANLAR BOŞ MU?
+    // 1. Boş alan kontrolü
     if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'login.empty_fields_error'.tr(),
-          ), // "Lütfen e-posta ve şifrenizi girin"
-          backgroundColor: Colors.orange,
-          behavior: SnackBarBehavior.floating, // Havada duran daha şık görünüm
-        ),
-      );
-      return; // İşlemi burada kes, Backend'e gitme
+      _showSnack('login.empty_fields_error'.tr(), Colors.orange);
+      return;
     }
 
-    // 2. KONTROL: E-POSTA FORMATI DOĞRU MU? (İçinde @ işareti var mı?)
-    if (!email.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'login.invalid_email'.tr(),
-          ), // "Lütfen geçerli bir e-posta girin"
-          backgroundColor: Colors.orange,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return; // İşlemi kes
+    // 2. E-posta format kontrolü — @ içeriyor mu? (Türkçe karakterler dahil tüm harflere izin verilir)
+    if (!email.contains('@') || !email.contains('.')) {
+      _showSnack('login.invalid_email'.tr(), Colors.orange);
+      return;
     }
 
-    // Her şey uygunsa Backend'e giriş isteği at
+    AppLogger.event('login_attempt', {'email': email});
+
     final success = await ref
         .read(authProvider.notifier)
         .login(email, password);
 
-    // İşlem bittiğinde sayfa kapanmışsa (Router bizi başka yere attıysa) devam etme
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('common.success'.tr()),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppLogger.event('login_success', {'email': email});
+      _showSnack('common.success'.tr(), Colors.green);
       context.go('/home');
     } else {
-      // Backend'den gelen hata (Örn: Şifre yanlış, kullanıcı bulunamadı)
       final error = ref.read(authProvider).errorMessage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error ?? 'common.error'.tr()),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppLogger.error('login_failed', error ?? 'unknown');
+      _showSnack(error ?? 'common.error'.tr(), Colors.red);
     }
+  }
+
+  void _showSnack(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Figma renkleri
     final scaffoldBg = isDark
         ? const Color(0xFF0F1423)
         : const Color(0xFFF8F9FB);
-    final inputBg = isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB);
-    final inputBorderColor = isDark
-        ? Colors.transparent
-        : const Color(0xFFE5E7EB);
-    final inputTextColor = isDark ? Colors.white : const Color(0xFF111827);
-    final labelColor = isDark ? Colors.white : const Color(0xFF111827);
-    final hintColor = isDark
-        ? const Color(0xFF6B7280)
-        : const Color(0xFF9CA3AF);
     final primaryBlue = const Color(0xFF2563EB);
 
     return Scaffold(
@@ -114,119 +94,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo
-                Center(
-                  child: Image.asset(
-                    isDark
-                        ? 'assets/images/logo_white.png'
-                        : 'assets/images/logo_blue.png',
-                    height: 150, // Göze hoş gelen uygun boyut
-                    fit: BoxFit.contain,
-                  ),
+                // Logo + Başlık
+                AuthHeader(
+                  titleKey: 'login.title',
+                  subtitleKey: 'login.subtitle',
+                  logoHeight: 140,
                 ),
-                const SizedBox(height: 32),
-
-                // Başlıklar
-                Center(
-                  child: Text(
-                    'login.title'
-                        .tr(), // login.title.tr() de olabilir ancak görselde bu var
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : const Color(0xFF111827),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Text(
-                    'login.subtitle'.tr(), // login.subtitle.tr()
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark
-                          ? const Color(0xFF9CA3AF)
-                          : const Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 40),
 
                 // E-posta
-                _buildLabel('common.email_label'.tr(), labelColor),
-                TextField(
+                AppTextField(
                   controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: TextStyle(color: inputTextColor, fontSize: 15),
-                  decoration: InputDecoration(
-                    hintText: 'common.email_hint'.tr(),
-                    hintStyle: TextStyle(color: hintColor, fontSize: 14),
-                    filled: true,
-                    fillColor: inputBg,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 18,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: isDark
-                          ? BorderSide.none
-                          : BorderSide(color: inputBorderColor),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: isDark
-                          ? BorderSide.none
-                          : BorderSide(color: inputBorderColor),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: primaryBlue, width: 2),
-                    ),
-                  ),
+                  labelKey: 'common.email_label',
+                  hintKey: 'common.email_hint',
+                  // NOT: TextInputType.text kullanılıyor — Türkçe karakterlere izin verir
+                  keyboardType: TextInputType.text,
+                  prefixIcon: Icons.email_outlined,
+                  textInputAction: TextInputAction.next,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
                 // Şifre
-                _buildLabel('common.password_label'.tr(), labelColor),
-                TextField(
+                AppTextField(
                   controller: _passwordController,
+                  labelKey: 'common.password_label',
+                  hintKey: 'common.password_hint',
                   obscureText: _isObscure,
-                  style: TextStyle(color: inputTextColor, fontSize: 15),
-                  decoration: InputDecoration(
-                    hintText: 'common.password_hint'.tr(),
-                    hintStyle: TextStyle(color: hintColor, fontSize: 14),
-                    filled: true,
-                    fillColor: inputBg,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 18,
+                  prefixIcon: Icons.lock_outline,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _handleLogin(),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _isObscure ? Icons.visibility_off : Icons.visibility,
+                      color: isDark
+                          ? const Color(0xFF6B7280)
+                          : const Color(0xFF9CA3AF),
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: isDark
-                          ? BorderSide.none
-                          : BorderSide(color: inputBorderColor),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: isDark
-                          ? BorderSide.none
-                          : BorderSide(color: inputBorderColor),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: primaryBlue, width: 2),
-                    ),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _isObscure ? Icons.visibility_off : Icons.visibility,
-                        color: hintColor,
-                      ),
-                      onPressed: () => setState(() => _isObscure = !_isObscure),
-                    ),
+                    onPressed: () => setState(() => _isObscure = !_isObscure),
                   ),
                 ),
 
@@ -235,12 +139,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => context.push('/forgot-password'),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 12,
-                      ),
-                    ),
                     child: Text(
                       'login.forgot_password'.tr(),
                       style: TextStyle(
@@ -251,46 +149,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
                 // Giriş Yap Butonu
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton(
-                    onPressed: authState.isLoading ? null : _handleLogin,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryBlue,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: authState.isLoading
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 3,
-                            ),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'login.submit_btn'.tr(),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(Icons.login, size: 18),
-                            ],
-                          ),
-                  ),
+                AppButton(
+                  label: 'login.submit_btn'.tr(),
+                  isLoading: authState.isLoading,
+                  onPressed: _handleLogin,
+                  leadingIcon: Icons.login,
                 ),
                 const SizedBox(height: 32),
 
@@ -323,20 +189,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLabel(String text, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0, left: 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
-          color: color,
         ),
       ),
     );

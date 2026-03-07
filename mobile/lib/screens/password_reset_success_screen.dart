@@ -44,7 +44,7 @@ class PasswordResetSuccessScreen extends StatelessWidget {
                 height: 100,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.green.withOpacity(0.15),
+                  color: Colors.green.withValues(alpha: 0.15),
                 ),
                 child: Center(
                   child: Container(

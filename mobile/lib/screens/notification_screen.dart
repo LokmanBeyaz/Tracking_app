@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:tracking_app/models/product_model.dart';
 import 'package:tracking_app/providers/notification_provider.dart';
+import '../widgets/notifications/notification_item.dart';
 
 class NotificationScreen extends ConsumerStatefulWidget {
   const NotificationScreen({super.key});
@@ -38,32 +39,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
           content: Text("Bu bildirime ait ürün detayı bulunamadı."),
         ),
       );
-    }
-  }
-
-  IconData _getIconForType(String? type) {
-    switch (type) {
-      case 'PriceDrop':
-        return Icons.sell;
-      case 'TargetReached':
-        return Icons.my_location;
-      case 'System':
-        return Icons.info_outline;
-      default:
-        return Icons.notifications;
-    }
-  }
-
-  Color _getColorForType(String? type) {
-    switch (type) {
-      case 'PriceDrop':
-        return Colors.green;
-      case 'TargetReached':
-        return Colors.orange;
-      case 'System':
-        return const Color(0xFF2D7BFE);
-      default:
-        return const Color(0xFF2D7BFE);
     }
   }
 
@@ -162,17 +137,25 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                 if (todayNotifications.isNotEmpty) ...[
                   _buildSectionTitle('notifications.today'.tr(), blueColor),
                   const SizedBox(height: 12),
-                  ...todayNotifications
-                      .map((notif) => _buildNotificationItem(notif, isDark))
-                      .toList(),
+                  ...todayNotifications.map(
+                    (notif) => NotificationItem(
+                      notif: notif,
+                      isDark: isDark,
+                      onTap: () => _navigateToProduct(context, notif),
+                    ),
+                  ),
                   const SizedBox(height: 24),
                 ],
                 if (yesterdayNotifications.isNotEmpty) ...[
                   _buildSectionTitle('notifications.yesterday'.tr(), blueColor),
                   const SizedBox(height: 12),
-                  ...yesterdayNotifications
-                      .map((notif) => _buildNotificationItem(notif, isDark))
-                      .toList(),
+                  ...yesterdayNotifications.map(
+                    (notif) => NotificationItem(
+                      notif: notif,
+                      isDark: isDark,
+                      onTap: () => _navigateToProduct(context, notif),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -187,164 +170,6 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
         fontWeight: FontWeight.bold,
         fontSize: 12,
         letterSpacing: 1.2,
-      ),
-    );
-  }
-
-  Widget _buildNotificationItem(Map<String, dynamic> notif, bool isDark) {
-    final textColor = isDark ? Colors.white : const Color(0xFF222222);
-    final subtitleColor = isDark ? Colors.grey[400] : Colors.grey[600];
-    final unreadBgColor = isDark
-        ? const Color(0xFF1A1A1A)
-        : const Color(0xFFF9FAFF);
-
-    // MSSQL'den BIT geldiğinde bazen bool, bazen int (1/0) olabilir. Map üzerinden güvenli alım.
-    bool isRead = false;
-    if (notif["IsRead"] != null) {
-      if (notif["IsRead"] is bool) {
-        isRead = notif["IsRead"];
-      } else if (notif["IsRead"] is int) {
-        isRead = notif["IsRead"] == 1;
-      }
-    }
-
-    final bgColor = isRead ? Colors.transparent : unreadBgColor;
-
-    String titleText = notif["Title"] ?? 'Bildirim';
-    String messageText = notif["Message"] ?? '';
-
-    // Check if we need to use dynamic translations
-    if (notif['Type'] == 'PriceDrop' || notif['Type'] == 'price_drop') {
-      titleText = 'Fiyat Düştü! 🎉';
-
-      final String pName = notif['ProductName'] ?? 'Ürün';
-      final String tPrice = notif['TargetPrice']?.toString() ?? 'hedef';
-      final String cPrice = notif['CurrentPrice']?.toString() ?? 'fiyat';
-
-      messageText =
-          '$pName ürününüzün fiyatı düştü $cPrice TL (Hedef fiyat: $tPrice TL)';
-    } else if (titleText.startsWith("notifications.")) {
-      titleText = titleText.tr();
-    }
-
-    final int notifId = notif["NotificationID"] ?? 0;
-    final ProductModel pm = ProductModel.fromJson(notif);
-    final String imageUrl = pm.imageUrl;
-
-    // Zaman formatı güvenliği
-    String timeStr = "";
-    if (notif['CreatedAt'] != null) {
-      try {
-        final dt = DateTime.parse(notif['CreatedAt'].toString()).toLocal();
-        timeStr =
-            "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
-      } catch (e) {
-        timeStr = "--:--"; // Parse hatası
-      }
-    }
-
-    return Dismissible(
-      key: Key(notifId.toString()),
-      direction: DismissDirection.endToStart,
-      onDismissed: (direction) {
-        ref.read(notificationProvider.notifier).deleteNotification(notifId);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Bildirim silindi."),
-            duration: Duration(seconds: 1),
-          ),
-        );
-      },
-      background: Container(
-        padding: const EdgeInsets.only(right: 20),
-        alignment: Alignment.centerRight,
-        color: Colors.red,
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      child: InkWell(
-        onTap: () => _navigateToProduct(context, notif),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Sol Tarafta Resim Gösterimi
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isDark ? Colors.white10 : Colors.black12,
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: imageUrl.isNotEmpty
-                      ? Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Icon(
-                            Icons.image_not_supported,
-                            color: subtitleColor,
-                            size: 24,
-                          ),
-                        )
-                      : Icon(
-                          _getIconForType(notif['Type']),
-                          color: _getColorForType(notif['Type']),
-                          size: 24,
-                        ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            titleText,
-                            style: TextStyle(
-                              fontWeight: isRead
-                                  ? FontWeight.normal
-                                  : FontWeight.bold,
-                              fontSize: 14,
-                              color: textColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          timeStr,
-                          style: TextStyle(fontSize: 11, color: subtitleColor),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      messageText,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: subtitleColor,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

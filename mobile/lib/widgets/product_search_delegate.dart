@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/product_model.dart';
 import 'product_card.dart';
@@ -19,7 +18,7 @@ class ProductSearchDelegate extends SearchDelegate {
       IconButton(
         icon: const Icon(Icons.clear),
         onPressed: () => query = '', // Yazıyı temizle
-      )
+      ),
     ];
   }
 
@@ -52,7 +51,10 @@ class ProductSearchDelegate extends SearchDelegate {
 
     if (filteredList.isEmpty) {
       return Center(
-        child: Text("Sonuç bulunamadı.", style: GoogleFonts.poppins(color: Colors.grey)),
+        child: Text(
+          "Sonuç bulunamadı.",
+          style: GoogleFonts.poppins(color: Colors.grey),
+        ),
       );
     }
 

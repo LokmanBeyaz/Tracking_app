@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../providers/auth_provider.dart';
+import '../utils/app_logger.dart';
+import '../widgets/common/app_text_field.dart';
+import '../widgets/common/app_button.dart';
+import '../widgets/common/auth_header.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -15,125 +19,115 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
 
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
   void _handleReset() async {
     FocusScope.of(context).unfocus();
 
     final email = _emailController.text.trim();
 
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('login.empty_fields_error'.tr()),
-          backgroundColor: Colors.orange,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showSnack('login.empty_fields_error'.tr(), Colors.orange);
       return;
     }
 
-    if (!email.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('login.invalid_email'.tr()),
-          backgroundColor: Colors.orange,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    // @ ve nokta kontrolü — Türkçe karakterler dahil tüm harflere izin verilir
+    if (!email.contains('@') || !email.contains('.')) {
+      _showSnack('login.invalid_email'.tr(), Colors.orange);
       return;
     }
+
+    AppLogger.event('forgot_password_attempt', {'email': email});
 
     final success = await ref.read(authProvider.notifier).forgotPassword(email);
 
     if (!mounted) return;
 
     if (success) {
-      showDialog(
-        context: context,
-        barrierDismissible: false, // Kullanıcının butona basması zorunlu
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: Row(
-              children: [
-                const Icon(Icons.check_circle_outline, color: Colors.green),
-                const SizedBox(width: 8),
-                Text('common.success'.tr()),
-              ],
-            ),
-            content: const Text(
-              'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(); // Dialog'u kapat
-                  context.pop(); // Önceki sayfaya (Login) dön
-                },
-                child: const Text('Tamam'),
-              ),
-            ],
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          );
-        },
-      );
+      AppLogger.event('forgot_password_success', {'email': email});
+      _showSuccessDialog();
     } else {
-      final String? error = ref.read(authProvider).errorMessage;
-
-      // Hatalı durumlarda AlertDialog (Popup) gösterimi
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.red),
-                const SizedBox(width: 8),
-                Text('common.error'.tr()),
-              ],
-            ),
-            content: Text(
-              error?.isNotEmpty == true
-                  ? error!
-                  : 'Bu e-posta adresine kayıtlı bir hesap bulunamadı.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(
-                    context,
-                  ).pop(); // Sadece popup'ı kapatır, login'e atmaz
-                },
-                child: const Text('Tamam'),
-              ),
-            ],
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          );
-        },
-      );
+      final error = ref.read(authProvider).errorMessage;
+      AppLogger.error('forgot_password_failed', error ?? 'unknown');
+      _showErrorDialog(error);
     }
+  }
+
+  void _showSnack(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _showSuccessDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.check_circle_outline, color: Colors.green),
+            const SizedBox(width: 8),
+            Text('common.success'.tr()),
+          ],
+        ),
+        content: Text('forgot_password.success_msg'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.pop();
+            },
+            child: const Text('Tamam'),
+          ),
+        ],
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
+  }
+
+  void _showErrorDialog(String? error) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.error_outline, color: Colors.red),
+            const SizedBox(width: 8),
+            Text('common.error'.tr()),
+          ],
+        ),
+        content: Text(
+          error?.isNotEmpty == true
+              ? error!
+              : 'forgot_password.not_found_msg'.tr(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tamam'),
+          ),
+        ],
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Figma renkleri (Login/Register ile aynı palet)
     final scaffoldBg = isDark
         ? const Color(0xFF0F1423)
         : const Color(0xFFF8F9FB);
-    final inputBg = isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB);
-    final inputBorderColor = isDark
-        ? Colors.transparent
-        : const Color(0xFFE5E7EB);
-    final inputTextColor = isDark ? Colors.white : const Color(0xFF111827);
-    final labelColor = isDark ? Colors.white : const Color(0xFF111827);
-    final hintColor = isDark
-        ? const Color(0xFF6B7280)
-        : const Color(0xFF9CA3AF);
     final primaryBlue = const Color(0xFF2563EB);
 
     return Scaffold(
@@ -158,139 +152,36 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo
-                Center(
-                  child: Image.asset(
-                    isDark
-                        ? 'assets/images/logo_white.png'
-                        : 'assets/images/logo_blue.png',
-                    height: 150, // Login ile aynı boyut
-                    fit: BoxFit.contain,
-                  ),
+                // Logo + Başlık
+                AuthHeader(
+                  titleKey: 'forgot_password.title',
+                  subtitleKey: 'forgot_password.subtitle',
+                  logoHeight: 140,
                 ),
-                const SizedBox(height: 32),
 
-                // Başlıklar
-                Center(
-                  child: Text(
-                    'forgot_password.title'.tr(),
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : const Color(0xFF111827),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: Text(
-                    'forgot_password.subtitle'.tr(),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark
-                          ? const Color(0xFF9CA3AF)
-                          : const Color(0xFF6B7280),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 40),
-
-                // E-posta
-                _buildLabel('common.email_label'.tr(), labelColor),
-                TextField(
+                // E-posta — Türkçe karakter desteği için TextInputType.text
+                AppTextField(
                   controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: TextStyle(color: inputTextColor, fontSize: 15),
-                  decoration: InputDecoration(
-                    hintText: 'common.email_hint'.tr(),
-                    hintStyle: TextStyle(color: hintColor, fontSize: 14),
-                    filled: true,
-                    fillColor: inputBg,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 18,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: isDark
-                          ? BorderSide.none
-                          : BorderSide(color: inputBorderColor),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: isDark
-                          ? BorderSide.none
-                          : BorderSide(color: inputBorderColor),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: primaryBlue, width: 2),
-                    ),
-                    prefixIcon: Icon(Icons.email, color: hintColor, size: 20),
-                  ),
+                  labelKey: 'common.email_label',
+                  hintKey: 'common.email_hint',
+                  keyboardType: TextInputType.text,
+                  prefixIcon: Icons.email_outlined,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _handleReset(),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 28),
 
                 // Gönder Butonu
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton(
-                    onPressed: authState.isLoading ? null : _handleReset,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryBlue,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: authState.isLoading
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 3,
-                            ),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.send_rounded, size: 18),
-                              const SizedBox(width: 10),
-                              Text(
-                                'forgot_password.submit_btn'.tr(),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
+                AppButton(
+                  label: 'forgot_password.submit_btn'.tr(),
+                  isLoading: authState.isLoading,
+                  onPressed: _handleReset,
+                  leadingIcon: Icons.send_rounded,
                 ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLabel(String text, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0, left: 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
-          color: color,
         ),
       ),
     );

@@ -1,6 +1,6 @@
 {
   "common": {
-    "app_name": "Fiyat Takip",
+    "app_name": "Product Price Tracking",
     "error": "Hata",
     "success": "Başarılı",
     "email_label": "E-posta",
@@ -37,12 +37,16 @@
     "password_length_error": "Şifre en az 6 karakter olmalıdır."
   },
   "home": {
+    "app_bar_title": "Ana Sayfa",
+    "welcome": "Hoş geldin, {name}",
+    "savings_label": "Toplam Tasarruf",
+    "tracking_list": "Takip Listesi",
+    "empty_list": "Henüz ürün eklenmedi.",
     "logout_confirm_title": "Çıkış Yap",
     "logout_confirm_msg": "Hesabınızdan çıkış yapmak istediğinize emin misiniz?",
+    "logout_cancel": "Vazgeç",
+    "logout_confirm": "Çıkış Yap",
     "title": "Takip Listem",
-    "welcome": "Merhaba, {name}",
-    "empty_list": "Henüz takip ettiğin bir ürün yok.",
-    "add_first": "İlk ürününü eklemek için + butonuna bas.",
     "current_price": "Güncel Fiyat",
     "target_price": "Hedef",
     "logout": "Çıkış Yap"
@@ -61,7 +65,9 @@
     "title": "Parolanızı mı unuttunuz?",
     "subtitle": "Şifrenizi sıfırlamak için kayıtlı e-posta adresinizi girin.",
     "submit_btn": "Sıfırlama Linki Gönder",
-    "back_btn": "Geri Dön"
+    "back_btn": "Geri Dön",
+    "success_msg": "Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.",
+    "not_found_msg": "Bu e-posta adresine kayıtlı bir hesap bulunamadı."
   },
   "profile": {
     "title": "Profil Ayarları",
@@ -89,7 +95,10 @@
     "today": "BUGÜN",
     "yesterday": "DÜN",
     "empty": "Henüz bildiriminiz yok.",
-    "price_drop_title": "Ürününüz hedef fiyatınızın altında! \uD83C\uDF89",
-    "price_drop_desc": "*{product_name}* adlı ürününüz hedeflediğiniz fiyatı geçip *{target_price}* altına inerek *{current_price}* seviyesine geldi!"
+    "mark_all_read": "Tümünü okundu işaretle",
+    "deleted": "Bildirim silindi.",
+    "not_found": "Bu bildirime ait ürün detayı bulunamadı.",
+    "price_drop_title": "Fiyat Düştü! 🎉",
+    "price_drop_msg": "{product_name} ürününüzün fiyatı düştü {current_price} TL (Hedef: {target_price} TL)"
   }
 }

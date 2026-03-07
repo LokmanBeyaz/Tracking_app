@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tracking_app/models/user_model.dart';
-import 'package:tracking_app/services/auth_service.dart'; // EKLENDİ
+import 'package:tracking_app/services/auth_service.dart';
+import 'package:tracking_app/utils/app_logger.dart';
+import 'package:tracking_app/services/notifications/workmanager_service.dart';
 
 final authServiceProvider = Provider((ref) => AuthService());
 
@@ -10,7 +12,7 @@ class AuthState {
   final bool isLoading;
   final UserModel? user;
   final String? errorMessage;
-  final bool isAuthenticated; // EKLENDİ: Giriş yapılmış mı?
+  final bool isAuthenticated;
 
   AuthState({
     this.isLoading = false,
@@ -40,10 +42,9 @@ class AuthController extends StateNotifier<AuthState> {
   final AuthService _authService;
 
   AuthController(this._authService) : super(AuthState()) {
-    _checkSavedSession(); // Başlarken kontrol et
+    _checkSavedSession();
   }
 
-  // 1. HAFIZAYI KONTROL ET (AUTO LOGIN)
   Future<void> _checkSavedSession() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
@@ -51,30 +52,39 @@ class AuthController extends StateNotifier<AuthState> {
     final userEmail = prefs.getString('user_email');
 
     if (token != null && token.isNotEmpty) {
-      // Token varsa, state'i güncelle ve içeri al
+      AppLogger.info('AuthController', 'Saved session found for: $userEmail');
       state = state.copyWith(
         isAuthenticated: true,
         user: UserModel(
-          id: 0, // ID şimdilik önemli değil veya hafızadan da çekilebilir
+          id: 0,
           fullName: userName ?? 'Kullanıcı',
           email: userEmail ?? '',
           token: token,
         ),
       );
+    } else {
+      AppLogger.info('AuthController', 'No saved session found');
     }
   }
 
-  // 2. GİRİŞ YAP VE KAYDET
   Future<bool> login(String email, String password) async {
+    final stopwatch = Stopwatch()..start();
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final user = await _authService.login(email, password);
+      stopwatch.stop();
+
       if (user != null) {
-        // Hafızaya Kaydet
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('auth_token', user.token);
         await prefs.setString('user_name', user.fullName);
         await prefs.setString('user_email', user.email);
+
+        AppLogger.event('login_success', {'email': email});
+        AppLogger.perf('login_api', stopwatch.elapsedMilliseconds);
+
+        // Periyodik fiyat kontrolü görevini başlat
+        await WorkmanagerService.startPeriodicCheck();
 
         state = state.copyWith(
           isLoading: false,
@@ -83,62 +93,70 @@ class AuthController extends StateNotifier<AuthState> {
         );
         return true;
       } else {
+        AppLogger.error('login', 'Login failed — user null response');
         state = state.copyWith(
           isLoading: false,
-          errorMessage: "Giriş başarısız",
+          errorMessage: 'Giriş başarısız',
         );
         return false;
       }
     } catch (e) {
+      stopwatch.stop();
+      AppLogger.error('login', e.toString());
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
 
-  // 3. ÇIKIŞ YAP VE SİL
   Future<void> logout() async {
+    AppLogger.event('logout', {'email': state.user?.email});
+
+    // Periyodik kontrolü durdur
+    await WorkmanagerService.stopPeriodicCheck();
+
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear(); // Tüm verileri sil
+    await prefs.clear();
     state = AuthState(isAuthenticated: false);
   }
 
-  // Register kısmı aynı kalabilir...
   Future<bool> register(String name, String email, String password) async {
-    // ... (Eski kodun aynısı)
+    final stopwatch = Stopwatch()..start();
     try {
       await _authService.register(name, email, password);
+      stopwatch.stop();
+      AppLogger.event('register_success', {'email': email});
+      AppLogger.perf('register_api', stopwatch.elapsedMilliseconds);
       return true;
     } catch (e) {
+      stopwatch.stop();
+      AppLogger.error('register', e.toString());
       state = state.copyWith(errorMessage: e.toString());
       return false;
     }
   }
 
-  // 4. ŞİFREMİ UNUTTUM
   Future<bool> forgotPassword(String email) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final success = await _authService.forgotPassword(email);
       state = state.copyWith(isLoading: false);
+      if (success) {
+        AppLogger.event('forgot_password_email_sent', {'email': email});
+      }
       return success;
     } catch (e) {
-      String errorMsg = e.toString();
-      if (errorMsg.startsWith('Exception: ')) {
-        errorMsg = errorMsg.replaceFirst('Exception: ', '');
-      }
+      String errorMsg = e.toString().replaceFirst('Exception: ', '');
+      AppLogger.error('forgot_password', errorMsg);
       state = state.copyWith(isLoading: false, errorMessage: errorMsg);
       return false;
     }
   }
 
-  // PROFİL BİLGİLERİNİ GÜNCELLE
   Future<bool> updateProfile(String? fullName, String? newPassword) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final token = state.token;
-      if (token == null) {
-        throw Exception("Kullanıcı oturumu bulunamadı.");
-      }
+      if (token == null) throw Exception('Kullanıcı oturumu bulunamadı.');
 
       await _authService.updateProfile(
         token: token,
@@ -146,7 +164,11 @@ class AuthController extends StateNotifier<AuthState> {
         newPassword: newPassword,
       );
 
-      // Başarılı olursa, local state'deki fullName'i de güncelle (şifre state'de tutulmaz)
+      AppLogger.event('profile_updated', {
+        'name_changed': fullName != null,
+        'password_changed': newPassword != null,
+      });
+
       if (fullName != null && fullName.isNotEmpty && state.user != null) {
         final updatedUser = UserModel(
           id: state.user!.id,
@@ -154,22 +176,16 @@ class AuthController extends StateNotifier<AuthState> {
           email: state.user!.email,
           token: state.user!.token,
         );
-
         state = state.copyWith(user: updatedUser, isLoading: false);
-
-        // Cihaz hafızasındaki (SharedPreferences) ismi de güncelle
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_name', fullName);
       } else {
         state = state.copyWith(isLoading: false);
       }
-
       return true;
     } catch (e) {
-      String errorMsg = e.toString();
-      if (errorMsg.startsWith('Exception: ')) {
-        errorMsg = errorMsg.replaceFirst('Exception: ', '');
-      }
+      String errorMsg = e.toString().replaceFirst('Exception: ', '');
+      AppLogger.error('update_profile', errorMsg);
       state = state.copyWith(isLoading: false, errorMessage: errorMsg);
       return false;
     }

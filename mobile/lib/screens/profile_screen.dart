@@ -4,6 +4,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:tracking_app/providers/auth_provider.dart';
+import '../widgets/profile/profile_dialogs.dart';
+import '../widgets/profile/profile_input_field.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -24,7 +26,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.initState();
     _loadPreferences();
 
-    // AuthProvider'dan kullanıcı adını çek (Riverpod)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final user = ref.read(authProvider).user;
       if (user != null && user.fullName.isNotEmpty) {
@@ -33,9 +34,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _nameController.text = 'profile.default_user_name'.tr();
       }
     });
-
-    // App resume olduğunda izinleri tekrar kontrol etmek için AppLifecycle dinlenebilir
-    // Ancak şimdilik sadece loading aşamasında check ediyoruz.
   }
 
   Future<void> _loadPreferences() async {
@@ -43,7 +41,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final status = await Permission.notification.status;
     bool localEnabled = prefs.getBool('notifications_enabled') ?? true;
 
-    // Eğer sistemden bildirim izni kapalıysa switch de kapalı olsun
     if (!status.isGranted && localEnabled) {
       localEnabled = false;
       await prefs.setBool('notifications_enabled', false);
@@ -64,119 +61,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> _toggleNotification(bool value) async {
     if (value) {
-      // Açmaya çalışıyorsa sistemden izni kontrol et
       final status = await Permission.notification.status;
       if (status.isGranted) {
         _savePreferences(true);
       } else {
-        // İzin isteği dialogu
-        final wantToAllow = await _showPermissionDialog();
+        if (!mounted) return;
+        final wantToAllow = await ProfileDialogs.showPermissionDialog(context);
         if (wantToAllow == true) {
           final requestStatus = await Permission.notification.request();
           if (requestStatus.isGranted) {
             _savePreferences(true);
           } else if (requestStatus.isPermanentlyDenied) {
-            _showSettingsDialog();
+            if (!mounted) return;
+            ProfileDialogs.showSettingsDialog(context);
           } else {
-            setState(() {
-              _notificationsEnabled = false;
-            });
+            setState(() => _notificationsEnabled = false);
           }
         } else {
-          setState(() {
-            _notificationsEnabled = false;
-          });
+          setState(() => _notificationsEnabled = false);
         }
       }
     } else {
-      // Kapatıyorsa lokal olarak kapalı işaretle
       _savePreferences(false);
     }
-  }
-
-  Future<bool?> _showPermissionDialog() {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-          title: Text(
-            'profile.permission_title'.tr(),
-            style: TextStyle(color: isDark ? Colors.white : Colors.black),
-          ),
-          content: Text(
-            'profile.permission_desc'.tr(),
-            style: TextStyle(
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(
-                'profile.permission_deny'.tr(),
-                style: const TextStyle(color: Colors.grey),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2D7BFE),
-              ),
-              child: Text(
-                'profile.permission_accept'.tr(),
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _showSettingsDialog() {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-          title: Text(
-            'profile.permission_title'.tr(),
-            style: TextStyle(color: isDark ? Colors.white : Colors.black),
-          ),
-          content: Text(
-            'profile.permission_settings_desc'.tr(),
-            style: TextStyle(
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(
-                'common.cancel'.tr(),
-                style: const TextStyle(color: Colors.grey),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                openAppSettings();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2D7BFE),
-              ),
-              child: Text(
-                'profile.permission_settings_btn'.tr(),
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override
@@ -189,15 +96,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Renk Tanımlamaları
     final bgColor = isDark ? const Color(0xFF121212) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF222222);
     final subtitleColor = isDark ? Colors.grey[400] : Colors.grey[600];
-    final inputBgColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-    final inputBorderColor = isDark
-        ? const Color(0xFF333333)
-        : const Color(0xFFE5E7EB);
     final blueColor = const Color(0xFF2D7BFE);
 
     return Scaffold(
@@ -221,7 +122,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Başlık: Hesap Bilgileri
+            // Hesap Bilgileri
             Text(
               'profile.account_info'.tr(),
               style: TextStyle(
@@ -238,94 +139,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 32),
 
             // Giriş Alanı: Ad Soyad
-            Text(
-              'profile.name_label'.tr(),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: textColor,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: inputBgColor,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: inputBorderColor),
-              ),
-              child: TextField(
-                controller: _nameController,
-                style: TextStyle(color: textColor, fontSize: 15),
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  hintText: 'profile.name_hint'.tr(),
-                  hintStyle: TextStyle(color: subtitleColor),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                ),
-              ),
+            ProfileInputField(
+              label: 'profile.name_label'.tr(),
+              controller: _nameController,
+              hintText: 'profile.name_hint'.tr(),
             ),
             const SizedBox(height: 24),
 
             // Giriş Alanı: Yeni Şifre
-            Text(
-              'profile.password_label'.tr(),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: textColor,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: inputBgColor,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: inputBorderColor),
-              ),
-              child: TextField(
-                controller: _passwordController,
-                obscureText: !_isPasswordVisible,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 15,
-                  letterSpacing: _isPasswordVisible ? 0 : 3,
+            ProfileInputField(
+              label: 'profile.password_label'.tr(),
+              controller: _passwordController,
+              hintText: 'profile.password_hint'.tr(),
+              obscureText: !_isPasswordVisible,
+              letterSpacing: _isPasswordVisible ? 0 : 3,
+              noteText: 'profile.password_note'.tr(),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _isPasswordVisible ? Icons.visibility : Icons.visibility_off,
+                  color: subtitleColor,
+                  size: 20,
                 ),
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  hintText: 'profile.password_hint'.tr(),
-                  hintStyle: TextStyle(color: subtitleColor, letterSpacing: 0),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _isPasswordVisible
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                      color: subtitleColor,
-                      size: 20,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _isPasswordVisible = !_isPasswordVisible;
-                      });
-                    },
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Şifre limiti uyarısı
-            Text(
-              'profile.password_note'.tr(),
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.orange.withOpacity(0.9),
-                fontStyle: FontStyle.italic,
+                onPressed: () {
+                  setState(() => _isPasswordVisible = !_isPasswordVisible);
+                },
               ),
             ),
             const SizedBox(height: 32),
@@ -354,15 +191,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 Switch(
                   value: _notificationsEnabled,
-                  activeColor: Colors.white,
+                  activeThumbColor: Colors.white,
                   activeTrackColor: blueColor,
                   inactiveThumbColor: Colors.white,
                   inactiveTrackColor: isDark
                       ? const Color(0xFF333333)
                       : const Color(0xFFE5E7EB),
-                  onChanged: (val) {
-                    _toggleNotification(val);
-                  },
+                  onChanged: _toggleNotification,
                 ),
               ],
             ),
@@ -377,7 +212,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   final authNotifier = ref.read(authProvider.notifier);
                   final authState = ref.read(authProvider);
 
-                  // if loading, prevent double press
                   if (authState.isLoading) return;
 
                   final fullName = _nameController.text.trim();
@@ -388,8 +222,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     newPassword.isNotEmpty ? newPassword : null,
                   );
 
+                  if (!context.mounted) return;
                   if (success) {
-                    if (!context.mounted) return;
                     String pwdInfo = newPassword.isNotEmpty
                         ? ' (Şifre yenilendi)'
                         : '';
@@ -400,9 +234,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
-                    _passwordController.clear(); // Şifre kutusunu temizle
+                    _passwordController.clear();
                   } else {
-                    if (!context.mounted) return;
                     final currentError =
                         ref.read(authProvider).errorMessage ??
                         'profile.error_msg'.tr();

@@ -1,6 +1,6 @@
 {
   "common": {
-    "app_name": "Price Tracker",
+    "app_name": "Product Price Tracking",
     "error": "Error",
     "success": "Success",
     "email_label": "Email",
@@ -37,12 +37,16 @@
     "password_length_error": "Password must be at least 6 characters."
   },
   "home": {
+    "app_bar_title": "Home",
+    "welcome": "Hello, {name}",
+    "savings_label": "Total Savings",
+    "tracking_list": "Tracking List",
+    "empty_list": "No products added yet.",
     "logout_confirm_title": "Logout",
     "logout_confirm_msg": "Are you sure you want to log out?",
+    "logout_cancel": "Cancel",
+    "logout_confirm": "Logout",
     "title": "My Tracking List",
-    "welcome": "Hello, {name}",
-    "empty_list": "You are not tracking any products yet.",
-    "add_first": "Press + button to add your first product.",
     "current_price": "Current Price",
     "target_price": "Target",
     "logout": "Logout"
@@ -61,7 +65,9 @@
     "title": "Forgot your password?",
     "subtitle": "Enter your registered email address to reset your password.",
     "submit_btn": "Send Reset Link",
-    "back_btn": "Go Back"
+    "back_btn": "Go Back",
+    "success_msg": "A password reset link has been sent to your email address.",
+    "not_found_msg": "No account found with this email address."
   },
   "profile": {
     "title": "Profile Settings",
@@ -89,7 +95,10 @@
     "today": "TODAY",
     "yesterday": "YESTERDAY",
     "empty": "You don't have any notifications yet.",
-    "price_drop_title": "Your product is below your target price! \uD83C\uDF89",
-    "price_drop_desc": "Your product *{product_name}* has dropped below your target of *{target_price}* and is now at *{current_price}*!"
+    "mark_all_read": "Mark all as read",
+    "deleted": "Notification deleted.",
+    "not_found": "Product details not found for this notification.",
+    "price_drop_title": "Price Dropped! 🎉",
+    "price_drop_msg": "{product_name} price dropped to {current_price} TL (Target: {target_price} TL)"
   }
 }

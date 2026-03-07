@@ -1,18 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'core/app_theme.dart';
-import 'core/app_router.dart'; // Router sınıfımız
-import 'core/localization_config.dart'; // Localization sınıfımız
+import 'core/app_router.dart';
+import 'core/localization_config.dart';
+import 'utils/app_logger.dart';
+import 'services/notifications/local_notification_service.dart';
+import 'services/notifications/workmanager_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
 
-  runApp(
-    // Kendi yazdığımız LocalizationConfig sınıfı ile sarmaladık
-    const LocalizationConfig(child: ProviderScope(child: MyApp())),
-  );
+  // Yatay modu kapat — sadece dikey (portrait) mod izin ver
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
+  // Bildirim servislerini başlat
+  await LocalNotificationService.initialize();
+  await WorkmanagerService.initialize();
+
+  AppLogger.info('App', 'Product Price Tracking başlatılıyor...');
+
+  runApp(const LocalizationConfig(child: ProviderScope(child: MyApp())));
 }
 
 class MyApp extends ConsumerWidget {
@@ -20,9 +33,9 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(routerProvider); // Router'ı provider'dan al
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
-      title: 'Fiyat Takip',
+      title: 'Product Price Tracking',
       debugShowCheckedModeBanner: false,
 
       // --- DİL AYARLARI ---
@@ -36,7 +49,6 @@ class MyApp extends ConsumerWidget {
       themeMode: ThemeMode.system,
 
       // --- ROUTER AYARLARI ---
-      // Oluşturduğumuz AppRouter sınıfındaki static değişkeni kullanıyoruz
       routerConfig: router,
     );
   }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'nav_arrow.dart';
+import 'image_gallery_thumbnails.dart';
 
 class ImageGallery extends StatefulWidget {
   final List<String> images;
@@ -99,7 +101,7 @@ class _ImageGalleryState extends State<ImageGallery> {
                           top: 0,
                           bottom: 0,
                           child: Center(
-                            child: _NavArrow(
+                            child: NavArrow(
                               icon: Icons.chevron_left,
                               onTap: _currentImageIndex > 0
                                   ? () => _pageController.previousPage(
@@ -117,7 +119,7 @@ class _ImageGalleryState extends State<ImageGallery> {
                           top: 0,
                           bottom: 0,
                           child: Center(
-                            child: _NavArrow(
+                            child: NavArrow(
                               icon: Icons.chevron_right,
                               onTap: _currentImageIndex < images.length - 1
                                   ? () => _pageController.nextPage(
@@ -160,93 +162,13 @@ class _ImageGalleryState extends State<ImageGallery> {
         ),
         if (images.length > 1) ...[
           const SizedBox(height: 12),
-          SizedBox(
-            height: 56,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: images.length,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              itemBuilder: (context, index) {
-                final isSelected = index == _currentImageIndex;
-                return GestureDetector(
-                  onTap: () {
-                    _pageController.animateToPage(
-                      index,
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
-                    );
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected
-                            ? const Color(0xFF4E6AFF)
-                            : Colors.transparent,
-                        width: 2.5,
-                      ),
-                      boxShadow: isSelected
-                          ? [
-                              const BoxShadow(
-                                color: Color(0x554E6AFF),
-                                blurRadius: 8,
-                                spreadRadius: 1,
-                              ),
-                            ]
-                          : [],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        images[index],
-                        fit: BoxFit.cover,
-                        errorBuilder: (ctx, err, stack) => Container(
-                          color: Colors.grey[200],
-                          child: const Icon(
-                            Icons.image,
-                            size: 20,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
+          ImageGalleryThumbnails(
+            images: images,
+            currentIndex: _currentImageIndex,
+            pageController: _pageController,
           ),
         ],
       ],
-    );
-  }
-}
-
-class _NavArrow extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  const _NavArrow({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.black38,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(
-            icon,
-            color: onTap != null ? Colors.white : Colors.white30,
-            size: 24,
-          ),
-        ),
-      ),
     );
   }
 }

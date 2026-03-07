@@ -25,7 +25,7 @@ void main() async {
 
   AppLogger.info('App', 'Product Price Tracking başlatılıyor...');
 
-  runApp(const LocalizationConfig(child: ProviderScope(child: MyApp())));
+  runApp(ProviderScope(child: LocalizationConfig(child: const MyApp())));
 }
 
 class MyApp extends ConsumerWidget {

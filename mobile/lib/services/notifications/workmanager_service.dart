@@ -38,6 +38,7 @@ class WorkmanagerService {
   static Future<void> initialize() async {
     AppLogger.info('WorkmanagerService', 'Initializing...');
 
+    // ignore: deprecated_member_use
     await Workmanager().initialize(callbackDispatcher, isInDebugMode: false);
 
     AppLogger.info('WorkmanagerService', 'Initialized');
@@ -50,7 +51,7 @@ class WorkmanagerService {
       taskName,
       frequency: Duration(minutes: intervalMinutes),
       constraints: Constraints(networkType: NetworkType.connected),
-      existingWorkPolicy: ExistingWorkPolicy.replace,
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
     );
     AppLogger.info(
       'WorkmanagerService',

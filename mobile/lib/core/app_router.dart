@@ -89,7 +89,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               state.extra as ProductModel? ??
               ProductModel(
                 trackId: int.tryParse(productId) ?? 0,
+                productId: int.tryParse(productId) ?? 0,
                 productName: 'Yükleniyor...',
+                sellerName: '...',
                 productUrl: '',
                 imageUrl: '',
                 imageUrls: const [],

@@ -42,14 +42,9 @@
     "savings_label": "Total Savings",
     "tracking_list": "Tracking List",
     "empty_list": "No products added yet.",
-    "logout_confirm_title": "Logout",
-    "logout_confirm_msg": "Are you sure you want to log out?",
-    "logout_cancel": "Cancel",
-    "logout_confirm": "Logout",
     "title": "My Tracking List",
     "current_price": "Current Price",
-    "target_price": "Target",
-    "logout": "Logout"
+    "target_price": "Target"
   },
   "product": {
     "invalid_url": "Please enter a valid product link.",
@@ -78,16 +73,17 @@
     "password_label": "New Password",
     "password_hint": "Password",
     "password_note": "Account name and password can only be changed once a day.",
-    "notifications_label": "Notifications",
-    "notifications_desc": "Manage app notifications",
     "update_btn": "Update",
     "success_msg": "Profile successfully updated.",
     "error_msg": "An error occurred while updating the profile.",
+    "logout_btn": "Logout",
+    "logout_title": "Logout",
+    "logout_desc": "Are you sure you want to log out?",
     "permission_title": "Notification Permission",
-    "permission_desc": "To receive price drop and target price alerts, you need to grant notification permission. Do you approve?",
+    "permission_desc": "Enable notifications to stay informed about price drops instantly.",
     "permission_accept": "Allow",
     "permission_deny": "Later",
-    "permission_settings_desc": "Notification permission is disabled in your device settings. Do you want to go to settings to change it?",
+    "permission_settings_desc": "To enable notifications, you need to grant permission from device settings.",
     "permission_settings_btn": "Go to Settings"
   },
   "notifications": {
@@ -95,10 +91,17 @@
     "today": "TODAY",
     "yesterday": "YESTERDAY",
     "empty": "You don't have any notifications yet.",
+    "empty_title": "No Notifications Found",
+    "empty_desc": "Price drops and updates for your tracked products will appear here.",
     "mark_all_read": "Mark all as read",
     "deleted": "Notification deleted.",
     "not_found": "Product details not found for this notification.",
     "price_drop_title": "Price Dropped! 🎉",
-    "price_drop_msg": "{product_name} price dropped to {current_price} TL (Target: {target_price} TL)"
+    "price_drop_msg": "{product_name} price dropped to {current_price} TL (Target: {target_price} TL)",
+    "permission_card_title": "Turn on Notifications",
+    "permission_card_desc": "Enable notifications to stay informed about price drops instantly.",
+    "permission_button": "Allow",
+    "permission_required_title": "Notification Permission Required",
+    "permission_required_desc": "Since notification permission is not granted, price changes of your tracked products cannot be shown here."
   }
 }

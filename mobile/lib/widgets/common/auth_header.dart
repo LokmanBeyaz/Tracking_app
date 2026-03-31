@@ -24,8 +24,8 @@ class AuthHeader extends StatelessWidget {
         Center(
           child: Image.asset(
             isDark
-                ? 'assets/images/logo_white.png'
-                : 'assets/images/logo_blue.png',
+                ? 'assets/images/logo_white1.png'
+                : 'assets/images/logo_blue1.png',
             height: logoHeight,
             fit: BoxFit.contain,
           ),

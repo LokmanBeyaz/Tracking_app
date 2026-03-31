@@ -8,6 +8,9 @@ import '../widgets/common/app_text_field.dart';
 import '../widgets/common/app_button.dart';
 import '../widgets/common/auth_header.dart';
 
+import '../utils/toast_helper.dart';
+import '../utils/app_dialogs.dart';
+
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -58,66 +61,35 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: color,
-        behavior: SnackBarBehavior.floating,
-      ),
+    ToastHelper.show(
+      context,
+      message: message,
+      type: color == Colors.green
+          ? ToastType.success
+          : (color == Colors.orange ? ToastType.warning : ToastType.error),
     );
   }
 
   void _showSuccessDialog() {
-    showDialog(
+    AppDialogs.showInfoDialog(
       context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            const Icon(Icons.check_circle_outline, color: Colors.green),
-            const SizedBox(width: 8),
-            Text('common.success'.tr()),
-          ],
-        ),
-        content: Text('forgot_password.success_msg'.tr()),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              context.pop();
-            },
-            child: const Text('Tamam'),
-          ),
-        ],
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
+      title: 'common.success'.tr(),
+      content: 'forgot_password.success_msg'.tr(),
+      icon: Icons.check_circle_outline,
+      color: Colors.green,
+      onConfirm: () => context.pop(),
     );
   }
 
   void _showErrorDialog(String? error) {
-    showDialog(
+    AppDialogs.showInfoDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.red),
-            const SizedBox(width: 8),
-            Text('common.error'.tr()),
-          ],
-        ),
-        content: Text(
-          error?.isNotEmpty == true
-              ? error!
-              : 'forgot_password.not_found_msg'.tr(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Tamam'),
-          ),
-        ],
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
+      title: 'common.error'.tr(),
+      content: error?.isNotEmpty == true
+          ? error!
+          : 'forgot_password.not_found_msg'.tr(),
+      icon: Icons.error_outline,
+      color: Colors.red,
     );
   }
 

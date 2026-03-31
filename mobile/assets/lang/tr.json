@@ -42,14 +42,9 @@
     "savings_label": "Toplam Tasarruf",
     "tracking_list": "Takip Listesi",
     "empty_list": "Henüz ürün eklenmedi.",
-    "logout_confirm_title": "Çıkış Yap",
-    "logout_confirm_msg": "Hesabınızdan çıkış yapmak istediğinize emin misiniz?",
-    "logout_cancel": "Vazgeç",
-    "logout_confirm": "Çıkış Yap",
     "title": "Takip Listem",
     "current_price": "Güncel Fiyat",
-    "target_price": "Hedef",
-    "logout": "Çıkış Yap"
+    "target_price": "Hedef"
   },
   "product": {
     "invalid_url": "Lütfen geçerli bir ürün linki girin.",
@@ -78,16 +73,17 @@
     "password_label": "Yeni Şifre",
     "password_hint": "Şifre",
     "password_note": "Hesap adı ve şifre yalnızca günde 1 kez değiştirilebilir.",
-    "notifications_label": "Bildirimler",
-    "notifications_desc": "Uygulama bildirimlerini yönetin",
     "update_btn": "Güncelle",
     "success_msg": "Profil bilgileriniz başarıyla güncellendi.",
     "error_msg": "Profil güncellenirken bir hata oluştu.",
+    "logout_btn": "Çıkış Yap",
+    "logout_title": "Çıkış Yap",
+    "logout_desc": "Hesabınızdan çıkış yapmak istediğinize emin misiniz?",
     "permission_title": "Bildirim İzni",
-    "permission_desc": "Uygulamanın size fiyat düşüşü ve hedef fiyat uyarıları gönderebilmesi için bildirim izni vermeniz gerekiyor. Onaylıyor musunuz?",
+    "permission_desc": "Fiyat düşüşlerinden anında haberdar olmak için bildirimleri aktif edin.",
     "permission_accept": "İzin Ver",
     "permission_deny": "Daha Sonra",
-    "permission_settings_desc": "Bildirim izni cihaz ayarlarınızdan kapalı görünüyor. Değiştirmek için ayarlara gitmek ister misiniz?",
+    "permission_settings_desc": "Bildirimleri açmak için cihaz ayarlarından izin vermeniz gerekmektedir.",
     "permission_settings_btn": "Ayarlara Git"
   },
   "notifications": {
@@ -95,10 +91,17 @@
     "today": "BUGÜN",
     "yesterday": "DÜN",
     "empty": "Henüz bildiriminiz yok.",
-    "mark_all_read": "Tümünü okundu işaretle",
+    "empty_title": "Bildirim Bulunamadı",
+    "empty_desc": "Takip ettiğiniz ürünlerdeki fiyat düşüşleri ve güncellemeler burada görünecektir.",
+    "mark_all_read": "Hepsini okundu işaretle",
     "deleted": "Bildirim silindi.",
     "not_found": "Bu bildirime ait ürün detayı bulunamadı.",
     "price_drop_title": "Fiyat Düştü! 🎉",
-    "price_drop_msg": "{product_name} ürününüzün fiyatı düştü {current_price} TL (Hedef: {target_price} TL)"
+    "price_drop_msg": "{product_name} ürününüzün fiyatı {current_price} TL'ye düştü (Hedef: {target_price} TL)",
+    "permission_card_title": "Bildirimleri Aç",
+    "permission_card_desc": "Fiyat düşüşlerinden anında haberdar olmak için bildirimleri aktif edin.",
+    "permission_button": "İzin Ver",
+    "permission_required_title": "Bildirim İzni Gerekli",
+    "permission_required_desc": "Bildirim izni verilmediği için takip ettiğiniz ürünlerin fiyat değişimleri burada gösterilemiyor."
   }
 }

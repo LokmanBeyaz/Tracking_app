@@ -195,26 +195,47 @@ class ProductController {
                 await pool.request()
                     .input('ID', sql.Int, productId)
                     .input('Name', sql.NVarChar, scrapedData.title || 'İsimsiz Ürün')
+                    .input('Seller', sql.NVarChar, scrapedData.seller || 'Bilinmeyen Satıcı')
                     .input('Image', sql.NVarChar, scrapedData.image || '')
                     .input('ImageURLs', sql.NVarChar(sql.MAX), imageUrlsJson)
                     .input('Price', sql.Decimal(18, 2), scrapedData.price)
-                    .query('UPDATE Products SET ProductName=@Name, ImageURL=@Image, ImageURLs=@ImageURLs, CurrentPrice=@Price WHERE ProductID=@ID');
-                console.log('✅ Mevcut ürün güncellendi, ProductID:', productId);
+                    .query('UPDATE Products SET ProductName=@Name, SellerName=@Seller, ImageURL=@Image, ImageURLs=@ImageURLs, CurrentPrice=@Price WHERE ProductID=@ID');
+                
+                // EK KONTROL: Eğer ürün zaten varsa ama geçmişi boşsa (eski kayıtlar için), ilk kaydı at
+                const historyCheck = await pool.request()
+                    .input('PID', sql.Int, productId)
+                    .query('SELECT COUNT(*) as count FROM PriceHistory WHERE ProductID = @PID');
+                
+                if (historyCheck.recordset[0].count === 0) {
+                    await pool.request()
+                        .input('PID', sql.Int, productId)
+                        .input('Price', sql.Decimal(18, 2), scrapedData.price)
+                        .query('INSERT INTO PriceHistory (ProductID, Price) VALUES (@PID, @Price)');
+                }
+
+                console.log('✅ Mevcut ürün güncellendi (Seller:', scrapedData.seller, '), ProductID:', productId);
             } else {
                 // Yeni ürün ekle
                 const insertProduct = await pool.request()
                     .input('URL', sql.NVarChar, productUrl)
                     .input('Name', sql.NVarChar, scrapedData.title || 'İsimsiz Ürün')
+                    .input('Seller', sql.NVarChar, scrapedData.seller || 'Bilinmeyen Satıcı')
                     .input('Image', sql.NVarChar, scrapedData.image || '')
                     .input('ImageURLs', sql.NVarChar(sql.MAX), imageUrlsJson)
                     .input('Price', sql.Decimal(18, 2), scrapedData.price)
                     .query(`
-                        INSERT INTO Products (ProductURL, ProductName, ImageURL, ImageURLs, CurrentPrice) 
+                        INSERT INTO Products (ProductURL, ProductName, SellerName, ImageURL, ImageURLs, CurrentPrice) 
                         OUTPUT INSERTED.ProductID 
-                        VALUES (@URL, @Name, @Image, @ImageURLs, @Price)
+                        VALUES (@URL, @Name, @Seller, @Image, @ImageURLs, @Price)
                     `);
                 productId = insertProduct.recordset[0].ProductID;
-                console.log('✅ Yeni ürün eklendi, ProductID:', productId);
+                console.log('✅ Yeni ürün eklendi (Seller:', scrapedData.seller, '), ProductID:', productId);
+
+                // İLK FİYAT GEÇMİŞİ KAYDI: Ürün ilk eklendiğinde geçmiş boş kalmasın diye mevcut fiyatı geçmişe ekle
+                await pool.request()
+                    .input('PID', sql.Int, productId)
+                    .input('Price', sql.Decimal(18, 2), scrapedData.price)
+                    .query('INSERT INTO PriceHistory (ProductID, Price) VALUES (@PID, @Price)');
             }
 
             // 2. Kullanıcı zaten takip ediyor mu?
@@ -268,7 +289,7 @@ class ProductController {
             const result = await pool.request()
                 .input('UID', sql.Int, req.user.id)
                 .query(`
-                    SELECT T.TrackID, T.TargetPrice, P.ProductName, P.CurrentPrice, P.ImageURL, P.ImageURLs, P.ProductURL
+                    SELECT T.TrackID, T.TargetPrice, P.ProductID as productId, P.ProductName, P.SellerName, P.CurrentPrice, P.ImageURL, P.ImageURLs, P.ProductURL, P.LastUpdated
                     FROM UserTrackedItems T
                     JOIN Products P ON T.ProductID = P.ProductID
                     WHERE T.UserID = @UID
@@ -320,6 +341,25 @@ class ProductController {
         } catch (err) {
             console.error('Ürün silme hatası:', err);
             res.status(500).json({ message: 'Sunucu hatası.' });
+        }
+    }
+    
+    async getProductHistory(req, res) {
+        const { id } = req.params; // ProductID
+        try {
+            const pool = await sql.connect();
+            const result = await pool.request()
+                .input('PID', sql.Int, id)
+                .query(`
+                    SELECT Price, ChangeDate 
+                    FROM PriceHistory 
+                    WHERE ProductID = @PID 
+                    ORDER BY ChangeDate DESC
+                `);
+            res.json(result.recordset);
+        } catch (e) {
+            console.error('Geçmiş getirme hatası:', e);
+            res.status(500).json({ message: 'Geçmiş verileri alınamadı.' });
         }
     }
 }

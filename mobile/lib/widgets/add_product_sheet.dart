@@ -7,6 +7,10 @@ import '../utils/add_product_dialogs.dart';
 import 'add_product_text_field.dart';
 import 'add_product_components.dart';
 
+import '../core/app_theme.dart';
+import '../core/app_responsive.dart';
+import '../utils/toast_helper.dart';
+
 class AddProductSheet extends ConsumerStatefulWidget {
   const AddProductSheet({super.key});
 
@@ -26,8 +30,6 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
     super.dispose();
   }
 
-  // Yükleme durumu
-
   void _submit() async {
     FocusScope.of(context).unfocus();
 
@@ -40,7 +42,7 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
         title: "Eksik Bilgi",
         message: "Lütfen tüm alanları doldurun.",
         icon: Icons.warning_amber_rounded,
-        color: Colors.orange,
+        color: AppTheme.warningOrange,
       );
       return;
     }
@@ -51,17 +53,15 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
         title: "Geçersiz Link",
         message: "Lütfen geçerli bir ürün linki yapıştırın.",
         icon: Icons.link_off,
-        color: Colors.red,
+        color: AppTheme.errorRed,
       );
       return;
     }
 
     final targetPrice = double.tryParse(cleanPriceStr);
 
-    // Yükleme durumunu başlat
     setState(() => _isLoading = true);
 
-    // Backend isteği (Bu süreç artık 15-20 saniye sürecek şekilde ayarlandı)
     final errorMessage = await ref
         .read(productProvider.notifier)
         .addProduct(url, targetPrice!);
@@ -70,17 +70,9 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
       setState(() => _isLoading = false);
 
       if (errorMessage == null) {
-        // BAŞARILI
         context.pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ürün başarıyla takibe alındı! 🎉'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        ToastHelper.success(context, 'Ürün başarıyla takibe alındı! 🎉');
       } else {
-        // HATA (0 TL veya Bot Engeli)
         AddProductDialogs.showErrorDialog(
           context: context,
           title: "İşlem Başarısız",
@@ -88,7 +80,7 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
           icon: errorMessage.contains("zaten")
               ? Icons.info_outline
               : Icons.error_outline,
-          color: errorMessage.contains("zaten") ? Colors.blue : Colors.red,
+          color: errorMessage.contains("zaten") ? AppTheme.primaryBlue : AppTheme.errorRed,
         );
       }
     }
@@ -99,85 +91,82 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
 
     return PopScope(
-      // Yükleme sırasında fiziksel geri tuşuyla çıkmayı engeller
       canPop: !_isLoading,
-      child: Container(
-        padding: EdgeInsets.only(
-          left: 24,
-          right: 24,
-          top: 24,
-          bottom: bottomPadding + 24,
-        ),
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: AbsorbPointer(
-          // Yükleme sırasında ekrandaki her türlü dokunmayı engeller
-          absorbing: _isLoading,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 50,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 500),
+          child: Container(
+            padding: EdgeInsets.only(
+              left: AppTheme.paddingM,
+              right: AppTheme.paddingM,
+              top: AppTheme.paddingM,
+              bottom: bottomPadding + AppTheme.paddingM,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTheme.radiusL)),
+            ),
+            child: AbsorbPointer(
+              absorbing: _isLoading,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    "Yeni Ürün Takibi",
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                  Center(
+                    child: Container(
+                      width: 50,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXS),
+                      ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: _isLoading ? null : () => context.pop(),
+                  SizedBox(height: AppTheme.paddingS),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "Yeni Ürün Takibi",
+                        style: GoogleFonts.poppins(
+                          fontSize: AppResponsive.scaleFont(context, 20),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: _isLoading ? null : () => context.pop(),
+                      ),
+                    ],
                   ),
+                  SizedBox(height: AppTheme.paddingM),
+                  const AddProductLabel(label: "Ürün Linki"),
+                  AddProductTextField(
+                    controller: _urlController,
+                    hint: "https://...",
+                    icon: Icons.link,
+                    color: AppTheme.primaryBlue,
+                    isLoading: _isLoading,
+                  ),
+                  SizedBox(height: AppTheme.paddingM),
+                  const AddProductLabel(label: "Hedef Fiyat"),
+                  AddProductTextField(
+                    controller: _priceController,
+                    hint: "Örn: 15.000",
+                    icon: Icons.notifications_active_outlined,
+                    color: AppTheme.warningOrange,
+                    isPrice: true,
+                    isLoading: _isLoading,
+                  ),
+                  SizedBox(height: AppTheme.paddingL),
+                  AddProductSubmitButton(
+                    isLoading: _isLoading,
+                    onPressed: _isLoading ? null : _submit,
+                  ),
+                  AddProductLoadingMessage(isLoading: _isLoading),
                 ],
               ),
-              const SizedBox(height: 24),
-
-              const AddProductLabel(label: "Ürün Linki"),
-              AddProductTextField(
-                controller: _urlController,
-                hint: "https://...",
-                icon: Icons.link,
-                color: Colors.blue,
-                isLoading: _isLoading,
-              ),
-              const SizedBox(height: 20),
-
-              const AddProductLabel(label: "Hedef Fiyat"),
-              AddProductTextField(
-                controller: _priceController,
-                hint: "Örn: 15.000",
-                icon: Icons.notifications_active_outlined,
-                color: Colors.orange,
-                isPrice: true,
-                isLoading: _isLoading,
-              ),
-              const SizedBox(height: 32),
-
-              // --- DİNAMİK BUTON ---
-              AddProductSubmitButton(
-                isLoading: _isLoading,
-                onPressed: _isLoading ? null : _submit,
-              ),
-
-              // --- YÜKLEME DURUM MESAJI ---
-              AddProductLoadingMessage(isLoading: _isLoading),
-            ],
+            ),
           ),
         ),
       ),

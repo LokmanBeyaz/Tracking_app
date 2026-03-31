@@ -18,67 +18,87 @@ const checkPrices = async () => {
             return;
         }
 
-        for (const product of products.recordset) {
-            // Her ürün için 2 saniye bekle
-            await new Promise(resolve => setTimeout(resolve, 2000));
+        // Ürünleri 3'lü gruplar halinde işle (Hız ve IP güvenliği dengesi)
+        const CHUNK_SIZE = 3;
+        for (let i = 0; i < products.recordset.length; i += CHUNK_SIZE) {
+            const chunk = products.recordset.slice(i, i + CHUNK_SIZE);
+            console.log(`📦 İşleniyor: Chunk ${Math.floor(i / CHUNK_SIZE) + 1}/${Math.ceil(products.recordset.length / CHUNK_SIZE)}`);
 
-            console.log(`🔍 Taranıyor: ${product.ProductName ? product.ProductName.substring(0, 20) : 'İsimsiz'}...`);
+            // Chunk içindeki ürünleri paralel başlat
+            await Promise.all(chunk.map(async (product) => {
+                try {
+                    // Her ürün başlangıcında hafif bir offset (0-1 sn) vererek aynı anda vurmayı engelle
+                    await new Promise(resolve => setTimeout(resolve, Math.random() * 1000));
 
-            // Güncel veriyi çek
-            const newData = await scraperService.scrapeProduct(product.ProductURL);
+                    console.log(`🔍 Taranıyor: ${product.ProductName ? product.ProductName.substring(0, 20) : 'İsimsiz'}...`);
 
-            if (!newData || newData.price === 0) {
-                console.log(`❌ Fiyat çekilemedi: ${product.ProductURL}`);
-                continue;
-            }
+                    const newData = await scraperService.scrapeProduct(product.ProductURL);
 
-            // Fiyat kontrolü
-            if (newData.price != product.CurrentPrice) {
-                console.log(`💰 Fiyat Değişti! Eski: ${product.CurrentPrice} -> Yeni: ${newData.price}`);
+                    if (!newData || newData.price === 0) {
+                        console.log(`❌ Fiyat çekilemedi: ${product.ProductURL}`);
+                        return;
+                    }
 
-                // Fiyatı güncelle
-                await pool.request()
-                    .input('Price', sql.Decimal(18, 2), newData.price)
-                    .input('PID', sql.Int, product.ProductID)
-                    .query('UPDATE Products SET CurrentPrice = @Price, LastUpdated = GETDATE() WHERE ProductID = @PID');
+                    // Fiyat Değişti mi?
+                    const isPriceChanged = newData.price != product.CurrentPrice;
 
-                // Geçmişe ekle
-                await pool.request()
-                    .input('PID', sql.Int, product.ProductID)
-                    .input('Price', sql.Decimal(18, 2), newData.price)
-                    .query('INSERT INTO PriceHistory (ProductID, Price) VALUES (@PID, @Price)');
+                    if (isPriceChanged) {
+                        console.log(`💰 Fiyat Değişti! ${product.ProductName.substring(0, 20)}: ${product.CurrentPrice} -> ${newData.price}`);
 
-                // Bildirim Kontrolü
-                const usersToNotify = await pool.request()
-                    .input('PID', sql.Int, product.ProductID)
-                    .input('CurrentPrice', sql.Decimal(18, 2), newData.price)
-                    .query(`
-                        SELECT UserID, TargetPrice 
-                        FROM UserTrackedItems 
-                        WHERE ProductID = @PID 
-                        AND TargetPrice >= @CurrentPrice
-                        AND IsNotificationEnabled = 1
-                    `);
-
-                if (usersToNotify.recordset.length > 0) {
-                    for (const user of usersToNotify.recordset) {
-                        const message = `${product.ProductName} ürününüzün fiyatı düştü ${newData.price} TL (Hedef fiyat: ${user.TargetPrice} TL)`;
+                        // Fiyatı güncelle ve Geçmişe ekle
+                        await pool.request()
+                            .input('Price', sql.Decimal(18, 2), newData.price)
+                            .input('PID', sql.Int, product.ProductID)
+                            .query('UPDATE Products SET CurrentPrice = @Price, LastUpdated = GETDATE() WHERE ProductID = @PID');
 
                         await pool.request()
-                            .input('UID', sql.Int, user.UserID)
-                            .input('Title', sql.NVarChar, 'Fiyat Düştü! 🎉')
-                            .input('Message', sql.NVarChar, message)
-                            .input('Type', sql.NVarChar, 'PriceDrop')
-                            .query('INSERT INTO Notifications (UserID, Title, Message, Type) VALUES (@UID, @Title, @Message, @Type)');
+                            .input('PID', sql.Int, product.ProductID)
+                            .input('Price', sql.Decimal(18, 2), newData.price)
+                            .query('INSERT INTO PriceHistory (ProductID, Price) VALUES (@PID, @Price)');
 
-                        console.log(`🔔 Kullanıcı ${user.UserID} için bildirim oluşturuldu.`);
+                        // Bildirim Kontrolü
+                        const usersToNotify = await pool.request()
+                            .input('PID', sql.Int, product.ProductID)
+                            .input('CurrentPrice', sql.Decimal(18, 2), newData.price)
+                            .query(`
+                                SELECT UserID, TargetPrice 
+                                FROM UserTrackedItems 
+                                WHERE ProductID = @PID 
+                                AND TargetPrice >= @CurrentPrice
+                                AND IsNotificationEnabled = 1
+                            `);
+
+                        for (const user of usersToNotify.recordset) {
+                            const oldPrice = product.CurrentPrice;
+                            const newPrice = newData.price;
+                            const diff = oldPrice - newPrice;
+                            const percent = Math.round((diff / oldPrice) * 100);
+
+                            const message = `${product.ProductName} için büyük bir fırsat! 📉 %${percent} indirimle fiyat ${oldPrice} TL -> ${newPrice} TL'ye düştü!`;
+
+                            await pool.request()
+                                .input('UID', sql.Int, user.UserID)
+                                .input('PID', sql.Int, product.ProductID)
+                                .input('Title', sql.NVarChar, 'Muhteşem İndirim! 📉')
+                                .input('Message', sql.NVarChar, message)
+                                .input('Type', sql.NVarChar, 'PriceDrop')
+                                .query('INSERT INTO Notifications (UserID, ProductID, Title, Message, Type) VALUES (@UID, @PID, @Title, @Message, @Type)');
+                        }
+                    } else {
+                        // Fiyat değişmese bile LastUpdated tarihini güncelle (Verinin taze olduğunu bilmek için)
+                        await pool.request()
+                            .input('PID', sql.Int, product.ProductID)
+                            .query('UPDATE Products SET LastUpdated = GETDATE() WHERE ProductID = @PID');
+                        console.log(`💤 Değişiklik yok: ${product.ProductName.substring(0, 20)}`);
                     }
-                } else {
-                    console.log("ℹ️ Fiyat değişti ama kimsenin hedef fiyatına inmedi.");
+                } catch (err) {
+                    console.error(`❌ Ürün tarama hatası (${product.ProductID}):`, err.message);
                 }
+            }));
 
-            } else {
-                console.log(`💤 Değişiklik yok. (DB: ${product.CurrentPrice} - Site: ${newData.price})`);
+            // Chunk'lar arası kısa bekleme (Bot tespiti koruması)
+            if (i + CHUNK_SIZE < products.recordset.length) {
+                await new Promise(resolve => setTimeout(resolve, 3000));
             }
         }
         console.log('✅ Fiyat kontrol döngüsü tamamlandı.');
@@ -89,11 +109,11 @@ const checkPrices = async () => {
 };
 
 const startCronJob = () => {
-    // Günde 4 kez çalış (09:00, 13:00, 18:00, 21:00)
-    cron.schedule('0 9,13,18,21 * * *', () => {
+    // Dakikada 1 kez çalış
+    cron.schedule('*/1 * * * *', () => {
         checkPrices();
     });
-    console.log('⏳ Otomatik fiyat takip servisi başlatıldı (Günde 4 kez: 09:00, 13:00, 18:00, 21:00).');
+    console.log('⏳ Otomatik fiyat takip servisi başlatıldı (Dakikada 1 kez çalışıyor).');
 };
 
 // checkPrices fonksiyonunu da dışarı aktarıyoruz ki server.js'den manuel çağırabilelim

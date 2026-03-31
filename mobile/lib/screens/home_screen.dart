@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/product_model.dart';
-import '../providers/auth_provider.dart';
 import '../providers/product_provider.dart';
 import '../widgets/product_card.dart';
 import '../widgets/add_product_sheet.dart';
 import '../widgets/product_search_delegate.dart';
 import '../widgets/home/home_app_bar.dart';
 import '../widgets/home/savings_card.dart';
-import '../utils/dialog_helper.dart';
+
+import '../core/app_theme.dart';
+import '../core/app_responsive.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -38,15 +39,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  void _handleLogout() async {
-    DialogHelper.showLogoutDialog(
-      context: context,
-      onConfirm: () async {
-        await ref.read(authProvider.notifier).logout();
-      },
-    );
-  }
-
   void _handleSearch(List<ProductModel> products) {
     showSearch(context: context, delegate: ProductSearchDelegate(products));
   }
@@ -65,34 +57,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       appBar: HomeAppBar(
         onSearchPressed: () => _handleSearch(productState.products),
-        onLogoutPressed: _handleLogout,
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddProductSheet,
-        backgroundColor: const Color(0xFF4E6AFF),
+        backgroundColor: AppTheme.primaryBlue,
         child: const Icon(Icons.add, color: Colors.white),
       ),
       body: RefreshIndicator(
         onRefresh: () async =>
             await ref.read(productProvider.notifier).loadProducts(),
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(AppTheme.paddingM),
           children: [
             SavingsCard(totalSavings: totalSavings),
-            const SizedBox(height: 24),
+            SizedBox(height: AppTheme.paddingL),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   "Takip Listesi",
                   style: GoogleFonts.poppins(
-                    fontSize: 18,
+                    fontSize: AppResponsive.scaleFont(context, 18),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: AppTheme.paddingS),
             if (productState.isLoading)
               const Center(
                 child: Padding(
@@ -103,12 +94,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             else if (productState.products.isEmpty)
               _buildEmptyState()
             else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: productState.products.length,
-                itemBuilder: (context, index) =>
-                    ProductCard(product: productState.products[index]),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  if (width > 800) { // Geniş ekranlarda 2-3 sütun
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: productState.products.length,
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 2.2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                      ),
+                      itemBuilder: (context, index) =>
+                          ProductCard(product: productState.products[index]),
+                    );
+                  }
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: productState.products.length,
+                    itemBuilder: (context, index) =>
+                        ProductCard(product: productState.products[index]),
+                  );
+                },
               ),
             const SizedBox(height: 60),
           ],

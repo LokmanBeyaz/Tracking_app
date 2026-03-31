@@ -92,4 +92,24 @@ class ProductService {
       throw Exception('Ürün silinemedi.');
     }
   }
+
+  // Ürün Geçmişini Getir
+  Future<List<Map<String, dynamic>>> getPriceHistory(
+    String token,
+    int productId,
+  ) async {
+    try {
+      final response = await _dio.get(
+        '${ApiConstants.baseUrl}/products/$productId/history',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(response.data);
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
 }

@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import 'package:tracking_app/screens/analysis_screen.dart';
 import 'home_screen.dart';
@@ -19,22 +17,6 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
-    _checkInitialNotificationPermission();
-  }
-
-  Future<void> _checkInitialNotificationPermission() async {
-    final prefs = await SharedPreferences.getInstance();
-    final hasAsked =
-        prefs.getBool('has_asked_notification_permission') ?? false;
-
-    if (!hasAsked) {
-      // First time login -> request permission
-      final status = await Permission.notification.request();
-      await prefs.setBool('has_asked_notification_permission', true);
-
-      // Save granted status for profile toggle
-      await prefs.setBool('notifications_enabled', status.isGranted);
-    }
   }
 
   // Sayfalar

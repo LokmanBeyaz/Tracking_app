@@ -48,7 +48,7 @@ dependencies:
   permission_handler: ^12.0.1
   flutter_local_notifications: ^18.0.1
   workmanager: ^0.9.0
-  # flutter_native_splash: ^2.4.7
+  flutter_native_splash: ^2.4.0
 
 dev_dependencies:
   flutter_test:
@@ -60,14 +60,14 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-#   flutter_launcher_icons: ^0.14.3
+  flutter_launcher_icons: ^0.13.1
   
-# flutter_launcher_icons:
-#   android: true
-#   ios: true
-#   image_path: "assets/images/deneme2.png" # 1024x1024 olan ana dosya
-#   adaptive_icon_background: "assets/images/deneme2.png"       # Arkayı tamamen resmin kendisi kaplasın
-#   adaptive_icon_foreground: "assets/images/deneme2.png"
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  image_path: "assets/images/deneme.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/deneme.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -112,13 +112,13 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# flutter_native_splash:
-#   color: "#F0F0F0"
-#   image: "assets/images/logo_light.png"
-#   color_dark: "#1E2D4A"
-#   image_dark: "assets/images/logo_dark.png"
-#   android_12:
-#     color: "#F0F0F0"
-#     image: "assets/images/logo_light.png"
-#     color_dark: "#1E2D4A"
-#     image_dark: "assets/images/logo_dark.png"
+flutter_native_splash:
+  color: "#F8F9FB"
+  image: "assets/images/logo_blue.png"
+  color_dark: "#121212"
+  image_dark: "assets/images/logo_white.png"
+  android_12:
+    color: "#F8F9FB"
+    image: "assets/images/logo_blue.png"
+    color_dark: "#121212"
+    image_dark: "assets/images/logo_white.png"

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../services/notification_service.dart';
 import '../utils/app_logger.dart';
 import 'auth_provider.dart';
@@ -10,22 +11,28 @@ class NotificationState {
   final bool isLoading;
   final List<Map<String, dynamic>> notifications;
   final String? error;
+  final bool isPermissionGranted;
 
   NotificationState({
     this.isLoading = false,
     this.notifications = const [],
     this.error,
+    this.isPermissionGranted = false, // Varsayılan false, kontrolle güncellenecek
   });
+
+  int get unreadCount => notifications.where((n) => n['IsRead'] == false).length;
 
   NotificationState copyWith({
     bool? isLoading,
     List<Map<String, dynamic>>? notifications,
     String? error,
+    bool? isPermissionGranted,
   }) {
     return NotificationState(
       isLoading: isLoading ?? this.isLoading,
       notifications: notifications ?? this.notifications,
       error: error,
+      isPermissionGranted: isPermissionGranted ?? this.isPermissionGranted,
     );
   }
 }
@@ -35,9 +42,35 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
   String? _token;
 
   NotificationNotifier(this._service, this._token)
-    : super(NotificationState()) {
+      : super(NotificationState()) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    await checkPermissionStatus();
     if (_token != null) {
       fetchNotifications();
+    }
+  }
+
+  Future<void> checkPermissionStatus() async {
+    final status = await Permission.notification.status;
+    state = state.copyWith(isPermissionGranted: status.isGranted);
+  }
+
+  Future<void> requestNotificationPermission() async {
+    PermissionStatus status = await Permission.notification.status;
+
+    if (status.isPermanentlyDenied) {
+      await openAppSettings();
+      return;
+    }
+
+    status = await Permission.notification.request();
+    state = state.copyWith(isPermissionGranted: status.isGranted);
+
+    if (status.isGranted) {
+      AppLogger.info('NotificationProvider', 'Permission granted');
     }
   }
 

@@ -8,6 +8,8 @@ import '../widgets/common/app_text_field.dart';
 import '../widgets/common/app_button.dart';
 import '../widgets/common/auth_header.dart';
 
+import '../utils/toast_helper.dart';
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -65,12 +67,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: color,
-        behavior: SnackBarBehavior.floating,
-      ),
+    ToastHelper.show(
+      context,
+      message: message,
+      type: color == Colors.green
+          ? ToastType.success
+          : (color == Colors.orange ? ToastType.warning : ToastType.error),
     );
   }
 

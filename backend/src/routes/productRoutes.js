@@ -11,4 +11,7 @@ router.post('/scrape', productController.scrapeOnly);          // Anlık scrape 
 router.put('/:id/target-price', protect, productController.updateTargetPrice);
 router.delete('/:id', protect, productController.deleteProduct);
 
+// --- GEÇMİŞ ROTU ---
+router.get('/:id/history', protect, productController.getProductHistory);
+
 module.exports = router;

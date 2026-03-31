@@ -4,6 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart'; // YENİ EKLENDİ: Sayfa geçişi için gerekli
 import '../models/product_model.dart';
 
+import '../core/app_theme.dart';
+import '../core/app_responsive.dart';
+import '../utils/date_utils_helper.dart';
+
 class ProductCard extends StatelessWidget {
   final ProductModel product;
 
@@ -16,115 +20,163 @@ class ProductCard extends StatelessWidget {
 
     // İndirim var mı?
     final isDiscount = product.currentPrice < product.targetPrice;
+    final isStale = DateUtilsHelper.isStale(product.lastUpdated);
 
-    // YENİ EKLENDİ: Tüm kartı tıklanabilir yapmak için GestureDetector ile sardık
     return GestureDetector(
       onTap: () {
-        // Karta tıklandığında detay sayfasına git ve bu ürünün verilerini (extra) gönder
         context.push('/product-detail', extra: product);
       },
       child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(12),
+        margin: EdgeInsets.only(bottom: AppTheme.paddingM),
+        padding: EdgeInsets.all(AppTheme.paddingS),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(20),
-          // Sadece Light modda gölge olsun, Dark modda düz renk
-          boxShadow: isDarkMode
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+          borderRadius: BorderRadius.circular(AppTheme.radiusM),
+          boxShadow: isDarkMode ? [] : AppTheme.cardShadow,
         ),
-        child: Row(
+        child: Column(
           children: [
-            // 1. RESİM ALANI (Kare ve Köşeleri Yuvarlak)
-            // 1. RESİM ALANI (Kare ve Köşeleri Yuvarlak)
-            Container(
-              width: 70,
-              height: 70,
-              decoration: BoxDecoration(
-                color: isDarkMode ? Colors.black54 : Colors.grey[100],
-                borderRadius: BorderRadius.circular(16),
-              ),
-              // YENİ EKLENEN KISIM: Güvenli Resim Yükleme
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.network(
-                  product.imageUrl,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    // Resim yüklenemezse veya internet yoksa çökmek yerine ikon göster
-                    return const Icon(
-                      Icons.image_not_supported,
-                      color: Colors.grey,
-                    );
-                  },
+            Row(
+              children: [
+                // 1. RESİM ALANI (Kare ve Köşeleri Yuvarlak)
+                Container(
+                  width: AppResponsive.scaleSpacing(context, 70),
+                  height: AppResponsive.scaleSpacing(context, 70),
+                  decoration: BoxDecoration(
+                    color: isDarkMode ? Colors.black54 : Colors.grey[100],
+                    borderRadius: BorderRadius.circular(AppTheme.radiusS),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusS),
+                    child: Image.network(
+                      product.imageUrl,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(
+                          Icons.image_not_supported,
+                          color: Colors.grey,
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
+
+                SizedBox(width: AppTheme.paddingM),
+
+                // 2. ORTA BİLGİ ALANI
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.productName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w600,
+                          fontSize: AppResponsive.scaleFont(context, 14),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        product.sellerName,
+                        style: GoogleFonts.poppins(
+                          fontSize: AppResponsive.scaleFont(context, 11),
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        currencyFormat.format(product.currentPrice),
+                        style: GoogleFonts.poppins(
+                          fontSize: AppResponsive.scaleFont(context, 18),
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryBlue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 3. SAĞ TARAF (DURUM BUTONU)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isDiscount
+                            ? AppTheme.secondaryGreen.withValues(alpha: 0.15)
+                            : Colors.grey.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusS),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isDiscount)
+                            Icon(
+                              Icons.arrow_downward,
+                              size: 14,
+                              color: AppTheme.secondaryGreen,
+                            ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isDiscount ? "Düştü" : "Sabit",
+                            style: GoogleFonts.poppins(
+                              fontSize: AppResponsive.scaleFont(context, 12),
+                              fontWeight: FontWeight.bold,
+                              color: isDiscount ? AppTheme.secondaryGreen : Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isStale)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, right: 4),
+                        child: Icon(
+                          Icons.history_toggle_off,
+                          size: 16,
+                          color: Colors.orange.withValues(alpha: 0.7),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
 
-            const SizedBox(width: 16),
-
-            // 2. ORTA BİLGİ ALANI
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.productName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
+            // 4. ALT BİLGİ (GÜNCELLEME ZAMANI)
+            const Divider(height: 16, thickness: 0.5),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.update,
+                      size: 12,
+                      color: Colors.grey.withValues(alpha: 0.7),
                     ),
+                    const SizedBox(width: 4),
+                    Text(
+                      DateUtilsHelper.formatRelativeTime(product.lastUpdated),
+                      style: GoogleFonts.poppins(
+                        fontSize: AppResponsive.scaleFont(context, 10),
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  "Hedef: ${currencyFormat.format(product.targetPrice)}",
+                  style: GoogleFonts.poppins(
+                    fontSize: AppResponsive.scaleFont(context, 10),
+                    color: Colors.grey,
+                    fontWeight: FontWeight.w500,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    currencyFormat.format(product.currentPrice),
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF4E6AFF), // Mavi Fiyat
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // 3. SAĞ TARAF (DURUM BUTONU)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: isDiscount
-                    ? const Color(0xFF2ECC71).withValues(alpha: 0.15)
-                    : Colors.grey.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  if (isDiscount)
-                    const Icon(
-                      Icons.arrow_downward,
-                      size: 14,
-                      color: Color(0xFF2ECC71),
-                    ),
-                  const SizedBox(width: 4),
-                  Text(
-                    isDiscount ? "Düştü" : "Sabit",
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: isDiscount ? const Color(0xFF2ECC71) : Colors.grey,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),

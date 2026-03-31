@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:tracking_app/models/product_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tracking_app/providers/notification_provider.dart';
+import '../../utils/toast_helper.dart';
 
 class NotificationItem extends ConsumerWidget {
   final Map<String, dynamic> notif;
@@ -56,12 +57,7 @@ class NotificationItem extends ConsumerWidget {
     String messageText = notif["Message"] ?? '';
 
     if (notif['Type'] == 'PriceDrop' || notif['Type'] == 'price_drop') {
-      titleText = 'Fiyat Düştü! 🎉';
-      final String pName = notif['ProductName'] ?? 'Ürün';
-      final String tPrice = notif['TargetPrice']?.toString() ?? 'hedef';
-      final String cPrice = notif['CurrentPrice']?.toString() ?? 'fiyat';
-      messageText =
-          '$pName ürününüzün fiyatı düştü $cPrice TL (Hedef fiyat: $tPrice TL)';
+      // Backend artık her şeyi message içine yazdığı için override etmiyoruz.
     } else if (titleText.startsWith("notifications.")) {
       titleText = titleText.tr();
     }
@@ -86,12 +82,7 @@ class NotificationItem extends ConsumerWidget {
       direction: DismissDirection.endToStart,
       onDismissed: (direction) {
         ref.read(notificationProvider.notifier).deleteNotification(notifId);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Bildirim silindi."),
-            duration: Duration(seconds: 1),
-          ),
-        );
+        ToastHelper.info(context, "Bildirim silindi.");
       },
       background: Container(
         padding: const EdgeInsets.only(right: 20),

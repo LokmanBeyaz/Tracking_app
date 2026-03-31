@@ -1,22 +1,28 @@
 class ProductModel {
   final int trackId;
+  final int productId; // Ürünün genel ID'si (Geçmiş için gerekli)
   final String productName;
+  final String sellerName; // Satıcı adı (Trendyol, Hepsiburada vb.)
   final double currentPrice;
   final double targetPrice;
   final String imageUrl;
   final List<String> imageUrls; // Çoklu görsel listesi
   final String productUrl;
   final String status;
+  final DateTime? lastUpdated;
 
   ProductModel({
     required this.trackId,
+    required this.productId,
     required this.productName,
+    required this.sellerName,
     required this.currentPrice,
     required this.targetPrice,
     required this.imageUrl,
     required this.imageUrls,
     required this.productUrl,
     required this.status,
+    this.lastUpdated,
   });
 
   // JSON'dan Dart Objesine çevirme (Backend PascalCase gönderiyor)
@@ -43,9 +49,17 @@ class ProductModel {
       parsedImages.insert(0, mainImage);
     }
 
+    // Tarih ayrıştırma
+    DateTime? updatedDate;
+    if (json['LastUpdated'] != null) {
+      updatedDate = DateTime.tryParse(json['LastUpdated'].toString());
+    }
+
     return ProductModel(
       trackId: json['TrackID'] ?? 0,
+      productId: json['productId'] ?? 0,
       productName: json['ProductName'] ?? 'İsimsiz Ürün',
+      sellerName: json['SellerName'] ?? 'Bilinmeyen Satıcı',
       currentPrice: (json['CurrentPrice'] ?? 0).toDouble(),
       targetPrice: (json['TargetPrice'] ?? 0).toDouble(),
       imageUrl: mainImage.isNotEmpty
@@ -56,6 +70,7 @@ class ProductModel {
           : (mainImage.isNotEmpty ? [mainImage] : []),
       productUrl: json['ProductURL'] ?? '',
       status: json['Status'] ?? 'Tracking',
+      lastUpdated: updatedDate,
     );
   }
 }

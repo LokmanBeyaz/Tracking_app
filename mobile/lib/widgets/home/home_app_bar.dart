@@ -3,15 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/notification_provider.dart';
 
 class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final VoidCallback onSearchPressed;
-  final VoidCallback onLogoutPressed;
 
   const HomeAppBar({
     super.key,
     required this.onSearchPressed,
-    required this.onLogoutPressed,
   });
 
   @override
@@ -20,6 +19,7 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
+    final notificationState = ref.watch(notificationProvider);
     final userName = authState.user?.fullName.split(' ')[0] ?? 'User';
 
     return AppBar(
@@ -44,14 +44,61 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
           onPressed: onSearchPressed,
           icon: const Icon(Icons.search, size: 26),
         ),
-        IconButton(
-          onPressed: () => context.push('/notifications'),
-          icon: const Icon(Icons.notifications_none, size: 26),
-        ),
-        IconButton(
-          onPressed: onLogoutPressed,
-          icon: const Icon(Icons.logout, size: 24, color: Colors.redAccent),
-          tooltip: "Çıkış Yap",
+        Stack(
+          children: [
+            IconButton(
+              onPressed: () => context.push('/notifications'),
+              icon: const Icon(Icons.notifications_none, size: 26),
+            ),
+            if (!notificationState.isPermissionGranted)
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                  child: const Center(
+                    child: Text(
+                      '!',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else if (notificationState.unreadCount > 0)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2D7BFE),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  child: Center(
+                    child: Text(
+                      notificationState.unreadCount > 9 ? '9+' : '${notificationState.unreadCount}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
         const SizedBox(width: 4),
       ],

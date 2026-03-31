@@ -15,6 +15,7 @@ exports.getNotifications = async (req, res) => {
             .query(`
                 SELECT 
                     n.*, 
+                    n.ProductID as productId,
                     p.ProductURL, 
                     p.ProductName, 
                     p.ImageURL, 

@@ -13,16 +13,9 @@ const USER_AGENTS = [
 
 // Atlanacak görsel URL parçaları
 const BLOCKED_IMAGE_PATTERNS = [
-    'logo', 'banner', 'icon', 'avatar', 'placeholder', 'loading', 'spinner',
-    'sprite', 'flag', 'badge', 'advertisement', 'advert', 'captcha', 'pixel',
-    'tracking', 'analytics', 'campaign', 'promo', '1x1', '2x2', 'spacer', 'blank',
-    '404', 'error',
-    // N11 logo / marka görselleri
-    'n11-logo', 'prd-logo', '/logo/', 'site-logo', 'brand-logo',
-    // Hepsiburada servis görselleri
-    'cargo-logo', 'microsoft_365', 'koruma_paketi', 'hb-banner',
-    // Genel servis/kargo logo'ları
-    'cargo', 'shipping', 'payment', 'mastercard', 'visa', 'troy',
+    'cargo-logo', 'shipping-logo', 'payment-methods', 'mastercard', 'visa', 'troy',
+    'koruma-paketi', 'microsoft-365', 'hb-banner', 'prd-logo', 'site-logo',
+    'badge-logo', 'advert-logo', 'tracking-pixel', '1x1.png', 'google-analytics',
 ];
 
 function detectSite(url) {
@@ -277,9 +270,14 @@ class ScraperService {
                     console.log(`✅ Başarılı! Fiyat: ${result.price} TL — "${result.title.substring(0, 40)}"`);
                     return result;
                 }
-                console.log(`⚠️ Deneme ${attempt}: Fiyat bulunamadı.`);
+                
+                if (result && result.title === "Bot Engeli") {
+                    console.warn(`🛑 Bot tespiti! Proxy veya User-Agent değişikliği gerekebilir.`);
+                } else {
+                    console.log(`⚠️ Deneme ${attempt}: Fiyat bulunamadı (Selector veya Yükleme hatası).`);
+                }
             } catch (err) {
-                console.error(`❌ Deneme ${attempt} hata:`, err.message.substring(0, 150));
+                console.error(`❌ Deneme ${attempt} kritik hata:`, err.message.substring(0, 150));
             }
             if (attempt < retries) {
                 const wait = attempt * 5000;
@@ -363,9 +361,14 @@ class ScraperService {
 
             if (config.waitFor) {
                 try {
-                    await page.waitForSelector(config.waitFor, { timeout: 12000 });
+                    await page.waitForSelector(config.waitFor, { timeout: 15000 });
                 } catch (_) {
-                    console.log(`⚠️ Selector beklenemedi, devam ediliyor...`);
+                    console.log(`⚠️  Selector ("${config.waitFor}") zaman aşımına uğradı, fallback aranıyor...`);
+                    // Bot engeli testi
+                    const content = await page.content();
+                    if (content.includes('captcha') || content.includes('shield') || content.includes('Robot')) {
+                        return { title: 'Bot Engeli', price: 0, image: '', images: [] };
+                    }
                 }
             }
 
@@ -395,6 +398,7 @@ class ScraperService {
                 let jsonLdPrice = null;
                 let jsonLdTitle = null;
                 let jsonLdImage = null;
+                let jsonLdSeller = null;
                 if (cfg.useJsonLd) {
                     document.querySelectorAll('script[type="application/ld+json"]').forEach(s => {
                         try {
@@ -404,6 +408,9 @@ class ScraperService {
                                 if (p && String(p).match(/[\d.,]+/)) jsonLdPrice = String(p);
                                 if (o.name) jsonLdTitle = o.name;
                                 if (o.image) jsonLdImage = Array.isArray(o.image) ? o.image[0] : o.image;
+                                if (o.offers && o.offers.seller) {
+                                    jsonLdSeller = o.offers.seller.name || o.offers.seller;
+                                }
                             }
                         } catch (_) { }
                     });
@@ -412,11 +419,13 @@ class ScraperService {
                 // ── N11 window.model fallback ──
                 let windowModelPrice = null;
                 let windowModelImages = [];
+                let windowModelSeller = null;
                 if (cfg.useWindowModel && typeof window.model !== 'undefined') {
                     try {
                         const prod = window.model.product;
                         if (prod) {
                             windowModelPrice = prod.price || prod.displayPrice || null;
+                            windowModelSeller = prod.sellerNickname || prod.sellerName || null;
                             if (Array.isArray(prod.images)) {
                                 windowModelImages = prod.images
                                     .map(i => typeof i === 'string' ? i : i.path || '')
@@ -450,33 +459,8 @@ class ScraperService {
                     if (priceText) break;
                 }
 
-                // JSON-LD price fallback
-                if (!priceText && jsonLdPrice) {
-                    priceText = jsonLdPrice;
-                }
-
-                // window.model fallback (N11)
-                if (!priceText && windowModelPrice) {
-                    priceText = String(windowModelPrice);
-                }
-
-                // Genel fallback: görünür TL içeren elementler
-                if (!priceText) {
-                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-                    let node;
-                    while (node = walker.nextNode()) {
-                        const text = node.textContent.trim();
-                        const parent = node.parentElement;
-                        if (!parent) continue;
-                        const style = window.getComputedStyle(parent);
-                        if (style.textDecoration.includes('line-through')) continue;
-                        if (style.display === 'none' || style.visibility === 'hidden') continue;
-                        if (text.match(/^[\d.]+,\d{2}\s*(TL|₺)$/) && !skipTexts.has(text)) {
-                            priceText = text;
-                            break;
-                        }
-                    }
-                }
+                if (!priceText && jsonLdPrice) priceText = jsonLdPrice;
+                if (!priceText && windowModelPrice) priceText = String(windowModelPrice);
 
                 // ── BAŞLIK ──
                 let title = '';
@@ -490,22 +474,36 @@ class ScraperService {
                 if (!title && jsonLdTitle) title = jsonLdTitle;
                 if (!title) title = document.title.split('|')[0].split('-')[0].trim();
 
+                // ── SATICI (SELLER) ──
+                let seller = '';
+                for (const sel of (cfg.sellerSelectors || [])) {
+                    const el = document.querySelector(sel);
+                    if (el && el.innerText?.trim()) {
+                        seller = el.innerText.trim();
+                        break;
+                    }
+                }
+                if (!seller && jsonLdSeller) seller = jsonLdSeller;
+                if (!seller && windowModelSeller) seller = windowModelSeller;
+                if (!seller) {
+                    // Amazon fallback for seller info
+                    if (siteType === 'amazon') {
+                        const sellerLink = document.querySelector('#sellerProfileTriggerId');
+                        if (sellerLink) seller = sellerLink.innerText.trim();
+                    }
+                }
+
                 // ── KAPAK RESMİ ──
                 let coverImage = '';
-
-                // N11 için window.model görselleri her zaman önce — DOM'daki resimler logo olabiliyor
                 if (windowModelImages.length > 0) {
                     const first = windowModelImages.find(s => isProductImage(s));
                     if (first) coverImage = first;
                 }
-
-                // DOM selector'lardan kapak resmi (window.model yoksa veya boşsa)
                 if (!coverImage) {
                     for (const sel of cfg.imageSelectors) {
                         const el = document.querySelector(sel);
                         if (el) {
                             const src = getBestSrc(el);
-                            // Minimum boyut filtresi — logo/ikon boyutlarını (< 300px) at
                             const w = el.naturalWidth || el.width;
                             if (isProductImage(src) && w >= 300) {
                                 coverImage = src;
@@ -514,60 +512,30 @@ class ScraperService {
                         }
                     }
                 }
-
-                // JSON-LD image fallback
-                if (!coverImage && jsonLdImage && isProductImage(jsonLdImage)) {
-                    coverImage = jsonLdImage;
-                }
-                // Büyük img fallback — minimum 400px
-                if (!coverImage) {
-                    const allImgs = Array.from(document.querySelectorAll('img'));
-                    const found = allImgs.find(img => {
-                        const src = getBestSrc(img);
-                        const w = img.naturalWidth || img.width;
-                        return isProductImage(src) && w >= 400;
-                    });
-                    if (found) coverImage = getBestSrc(found);
-                }
+                if (!coverImage && jsonLdImage && isProductImage(jsonLdImage)) coverImage = jsonLdImage;
 
                 // ── GALERİ ──
                 const gallerySet = new Set();
-
-                // N11 window.model görselleri — her zaman önce
-                windowModelImages.forEach(src => {
-                    if (isProductImage(src)) gallerySet.add(src);
-                });
-
+                windowModelImages.forEach(src => { if (isProductImage(src)) gallerySet.add(src); });
                 if (coverImage) gallerySet.add(coverImage);
-
                 for (const sel of (cfg.gallerySelectors || [])) {
                     document.querySelectorAll(sel).forEach(el => {
                         const src = getBestSrc(el).split('?')[0];
-                        // Minimum 300px — logo/ikonları at
                         const w = el.naturalWidth || el.width;
                         if (src && isProductImage(src) && w >= 300) gallerySet.add(src);
                     });
                 }
 
-                if (gallerySet.size < 2) {
-                    Array.from(document.querySelectorAll('img'))
-                        .filter(img => {
-                            const s = getBestSrc(img);
-                            const w = img.naturalWidth || img.width;
-                            return isProductImage(s) && w >= 400;
-                        })
-                        .slice(0, 8)
-                        .forEach(img => gallerySet.add(getBestSrc(img).split('?')[0]));
-                }
-
                 return {
                     priceText,
                     title,
+                    seller,
                     coverImage,
-                    images: Array.from(gallerySet).filter(Boolean).slice(0, 8),
+                    images: Array.from(gallerySet).filter(Boolean).slice(0, 12),
                 };
             }, {
                 priceSelectors: config.priceSelectors,
+                sellerSelectors: config.sellerSelectors || [],
                 skipPriceSelectors: config.skipPriceSelectors || [],
                 titleSelectors: config.titleSelectors,
                 imageSelectors: config.imageSelectors,
@@ -578,11 +546,13 @@ class ScraperService {
 
             const finalPrice = this._parsePrice(data.priceText);
             console.log(`💰 Ham fiyat: "${data.priceText}" → ${finalPrice} TL`);
+            console.log(`🏪 Satıcı: "${data.seller || 'Bilinmiyor'}"`);
             console.log(`🖼️  Galeri: ${data.images.length} görsel`);
             console.log(`📝 Başlık: "${(data.title || '').substring(0, 60)}"`);
 
             return {
                 title: (data.title || 'İsimsiz Ürün').substring(0, 200),
+                seller: data.seller || 'Bilinmeyen Satıcı',
                 image: data.coverImage || (data.images[0] || ''),
                 images: data.images,
                 price: finalPrice,

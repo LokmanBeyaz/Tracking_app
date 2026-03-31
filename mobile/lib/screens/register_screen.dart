@@ -8,6 +8,8 @@ import '../widgets/common/app_text_field.dart';
 import '../widgets/common/app_button.dart';
 import '../widgets/common/auth_header.dart';
 
+import '../utils/toast_helper.dart';
+
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
@@ -32,13 +34,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.orange,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ToastHelper.error(context, message);
   }
 
   void _handleRegister() async {
@@ -84,13 +80,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     if (success && mounted) {
       AppLogger.event('register_success', {'email': email});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('register.success_msg'.tr()),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ToastHelper.success(context, 'register.success_msg'.tr());
       context.go('/login');
     } else {
       final error = ref.read(authProvider).errorMessage;

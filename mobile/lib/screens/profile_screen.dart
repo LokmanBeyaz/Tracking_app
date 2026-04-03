@@ -86,134 +86,139 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           SizedBox(width: AppTheme.paddingXS),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
-          child: SingleChildScrollView(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
             padding: EdgeInsets.symmetric(
               horizontal: AppTheme.paddingM,
               vertical: AppTheme.paddingS,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Hesap Bilgileri
-                Text(
-                  'profile.account_info'.tr(),
-                  style: TextStyle(
-                    fontSize: AppResponsive.scaleFont(context, 18),
-                    fontWeight: FontWeight.w700,
-                    color: textColor,
-                  ),
-                ),
-                SizedBox(height: AppTheme.paddingXS),
-                Text(
-                  'profile.account_desc'.tr(),
-                  style: TextStyle(
-                    fontSize: AppResponsive.scaleFont(context, 13),
-                    color: subtitleColor,
-                  ),
-                ),
-                SizedBox(height: AppTheme.paddingL),
-
-                // Giriş Alanı: Ad Soyad
-                ProfileInputField(
-                  label: 'profile.name_label'.tr(),
-                  controller: _nameController,
-                  hintText: 'profile.name_hint'.tr(),
-                ),
-                SizedBox(height: AppTheme.paddingM),
-
-                // Giriş Alanı: Yeni Şifre
-                ProfileInputField(
-                  label: 'profile.password_label'.tr(),
-                  controller: _passwordController,
-                  hintText: 'profile.password_hint'.tr(),
-                  obscureText: !_isPasswordVisible,
-                  letterSpacing: _isPasswordVisible ? 0 : 3,
-                  noteText: 'profile.password_note'.tr(),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _isPasswordVisible
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                      color: subtitleColor,
-                      size: 20,
-                    ),
-                    onPressed: () {
-                      setState(() => _isPasswordVisible = !_isPasswordVisible);
-                    },
-                  ),
-                ),
-                SizedBox(height: AppTheme.paddingXL),
-
-                // Güncelle Butonu
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: double.infinity,
-                    minHeight: AppResponsive.scaleFont(context, 54),
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final authNotifier = ref.read(authProvider.notifier);
-                      final authState = ref.read(authProvider);
-
-                      if (authState.isLoading) return;
-
-                      final fullName = _nameController.text.trim();
-                      final newPassword = _passwordController.text.trim();
-
-                      final success = await authNotifier.updateProfile(
-                        fullName.isNotEmpty ? fullName : null,
-                        newPassword.isNotEmpty ? newPassword : null,
-                      );
-
-                      if (!context.mounted) return;
-                      if (success) {
-                        String pwdInfo = newPassword.isNotEmpty
-                            ? ' (Şifre yenilendi)'
-                            : '';
-                        ToastHelper.success(
-                          context,
-                          '${'profile.success_msg'.tr()}$pwdInfo',
-                        );
-                        _passwordController.clear();
-                      } else {
-                        final currentError =
-                            ref.read(authProvider).errorMessage ??
-                            'profile.error_msg'.tr();
-                        ToastHelper.error(context, currentError);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryBlue,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - AppTheme.paddingS * 2),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Hesap Bilgileri
+                    Text(
+                      'profile.account_info'.tr(),
+                      style: TextStyle(
+                        fontSize: AppResponsive.scaleFont(context, 18),
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppTheme.radiusS),
-                      ),
-                      elevation: 0,
                     ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'profile.update_btn'.tr(),
-                        style: TextStyle(
-                          fontSize: AppResponsive.scaleFont(context, 16),
-                          fontWeight: FontWeight.w600,
+                    SizedBox(height: AppTheme.paddingXS),
+                    Text(
+                      'profile.account_desc'.tr(),
+                      style: TextStyle(
+                        fontSize: AppResponsive.scaleFont(context, 13),
+                        color: subtitleColor,
+                      ),
+                    ),
+                    SizedBox(height: AppTheme.paddingL),
+
+                    // Giriş Alanı: Ad Soyad
+                    ProfileInputField(
+                      label: 'profile.name_label'.tr(),
+                      controller: _nameController,
+                      hintText: 'profile.name_hint'.tr(),
+                    ),
+                    SizedBox(height: AppTheme.paddingM),
+
+                    // Giriş Alanı: Yeni Şifre
+                    ProfileInputField(
+                      label: 'profile.password_label'.tr(),
+                      controller: _passwordController,
+                      hintText: 'profile.password_hint'.tr(),
+                      obscureText: !_isPasswordVisible,
+                      letterSpacing: _isPasswordVisible ? 0 : 3,
+                      noteText: 'profile.password_note'.tr(),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _isPasswordVisible
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                          color: subtitleColor,
+                          size: 20,
                         ),
+                        onPressed: () {
+                          setState(() => _isPasswordVisible = !_isPasswordVisible);
+                        },
+                      ),
+                    ),
+                    const Spacer(),
+                    const SizedBox(height: AppTheme.paddingXL),
+
+              // Güncelle Butonu
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: AppResponsive.scaleFont(context, 54),
+                ),
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final authNotifier = ref.read(authProvider.notifier);
+                    final authState = ref.read(authProvider);
+
+                    if (authState.isLoading) return;
+
+                    final fullName = _nameController.text.trim();
+                    final newPassword = _passwordController.text.trim();
+
+                    final success = await authNotifier.updateProfile(
+                      fullName.isNotEmpty ? fullName : null,
+                      newPassword.isNotEmpty ? newPassword : null,
+                    );
+
+                    if (!context.mounted) return;
+                    if (success) {
+                      String pwdInfo = newPassword.isNotEmpty
+                          ? 'profile.password_updated_info'.tr()
+                          : '';
+                      ToastHelper.success(
+                        context,
+                        '${'profile.success_msg'.tr()}$pwdInfo',
+                      );
+                      _passwordController.clear();
+                    } else {
+                      final currentError =
+                          ref.read(authProvider).errorMessage ??
+                          'profile.error_msg'.tr();
+                      ToastHelper.error(context, currentError);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryBlue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusS),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'profile.update_btn'.tr(),
+                      style: TextStyle(
+                        fontSize: AppResponsive.scaleFont(context, 16),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 48),
-              ],
+              ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:tracking_app/models/product_model.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:tracking_app/providers/notification_provider.dart';
 import '../widgets/notifications/notification_item.dart';
 import '../widgets/notifications/notification_permission_card.dart';
@@ -35,11 +35,17 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   }
 
   void _navigateToProduct(BuildContext context, Map<String, dynamic> notif) {
+    final id = notif['NotificationID'];
+    if (id != null) {
+      ref.read(notificationProvider.notifier).markAsRead(id);
+    }
+
     if (notif['ProductID'] != null) {
-      final product = ProductModel.fromJson(notif);
-      context.push('/product-detail', extra: product);
+      final productId = notif['ProductID'].toString();
+      // GoRouter ile parametreli geçiş (daha güvenli, eksik data gelirse fetch yapabilir)
+      context.push('/product-detail/$productId');
     } else {
-      ToastHelper.warning(context, "Bu bildirime ait ürün detayı bulunamadı.");
+      ToastHelper.warning(context, "notifications.not_found".tr());
     }
   }
 
@@ -148,12 +154,15 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                           AppTheme.primaryBlue,
                         ),
                         SizedBox(height: AppTheme.paddingS),
-                        ...todayNotifications.map(
-                          (notif) => NotificationItem(
-                            notif: notif,
-                            isDark: isDark,
-                            onTap: () => _navigateToProduct(context, notif),
-                          ),
+                        ...todayNotifications.expand(
+                          (notif) => [
+                            NotificationItem(
+                              notif: notif,
+                              isDark: isDark,
+                              onTap: () => _navigateToProduct(context, notif),
+                            ),
+                            SizedBox(height: AppTheme.paddingS),
+                          ],
                         ),
                         SizedBox(height: AppTheme.paddingM),
                       ],
@@ -163,12 +172,15 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
                           AppTheme.primaryBlue,
                         ),
                         SizedBox(height: AppTheme.paddingS),
-                        ...yesterdayNotifications.map(
-                          (notif) => NotificationItem(
-                            notif: notif,
-                            isDark: isDark,
-                            onTap: () => _navigateToProduct(context, notif),
-                          ),
+                        ...yesterdayNotifications.expand(
+                          (notif) => [
+                            NotificationItem(
+                              notif: notif,
+                              isDark: isDark,
+                              onTap: () => _navigateToProduct(context, notif),
+                            ),
+                            SizedBox(height: AppTheme.paddingS),
+                          ],
                         ),
                       ],
                     ],
@@ -180,13 +192,16 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   }
 
   Widget _buildSectionTitle(String title, Color color) {
-    return Text(
-      title,
-      style: TextStyle(
-        color: color,
-        fontWeight: FontWeight.bold,
-        fontSize: AppResponsive.scaleFont(context, 12),
-        letterSpacing: 1.2,
+    return Padding(
+      padding: EdgeInsets.only(left: 4, bottom: 4),
+      child: Text(
+        title.toUpperCase(),
+        style: GoogleFonts.poppins(
+          color: color,
+          fontWeight: FontWeight.bold,
+          fontSize: AppResponsive.scaleFont(context, 11),
+          letterSpacing: 1.5,
+        ),
       ),
     );
   }

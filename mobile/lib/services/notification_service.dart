@@ -40,4 +40,15 @@ class NotificationService {
       throw Exception('Bildirim silinemedi: $e');
     }
   }
+
+  Future<void> markAsRead(String token, int id) async {
+    try {
+      await _dio.put(
+        '${ApiConstants.baseUrl}/notifications/$id/read',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } catch (e) {
+      throw Exception('Bildirim okundu işaretlenemedi: $e');
+    }
+  }
 }

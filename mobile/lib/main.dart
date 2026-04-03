@@ -8,6 +8,8 @@ import 'core/localization_config.dart';
 import 'utils/app_logger.dart';
 import 'services/notifications/local_notification_service.dart';
 import 'services/notifications/workmanager_service.dart';
+import 'providers/notification_provider.dart';
+import 'providers/auth_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,27 +30,53 @@ void main() async {
   runApp(ProviderScope(child: LocalizationConfig(child: const MyApp())));
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Uygulama öne geldiğinde bildirimleri yenile
+    if (state == AppLifecycleState.resumed) {
+      final isLoggedIn = ref.read(authProvider).isAuthenticated;
+      if (isLoggedIn) {
+        AppLogger.info('App', 'App resumed, refreshing notifications...');
+        ref.read(notificationProvider.notifier).fetchNotifications();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Product Price Tracking',
       debugShowCheckedModeBanner: false,
 
-      // --- DİL AYARLARI ---
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
       locale: context.locale,
 
-      // --- TEMA AYARLARI ---
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
 
-      // --- ROUTER AYARLARI ---
       routerConfig: router,
     );
   }

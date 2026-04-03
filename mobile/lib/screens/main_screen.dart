@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import 'package:tracking_app/screens/analysis_screen.dart';
 import 'home_screen.dart';
@@ -61,9 +62,9 @@ class _MainScreenState extends State<MainScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildNavItem(0, 'ANA SAYFA', Icons.home_filled),
-                _buildNavItem(1, 'ANALİZ', Icons.bar_chart),
-                _buildNavItem(2, 'PROFİL', Icons.person),
+                _buildNavItem(0, 'common.nav_home'.tr(), Icons.home_filled),
+                _buildNavItem(1, 'common.nav_analysis'.tr(), Icons.bar_chart),
+                _buildNavItem(2, 'common.nav_profile'.tr(), Icons.person),
               ],
             ),
           ),

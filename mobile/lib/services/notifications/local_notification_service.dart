@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:go_router/go_router.dart';
 import '../../utils/app_logger.dart';
 
 /// Lokal bildirim gösterme ve tıklama olaylarını yönetir.
@@ -51,6 +52,18 @@ class LocalNotificationService {
       onDidReceiveNotificationResponse: _onNotificationTapped,
       onDidReceiveBackgroundNotificationResponse: _onNotificationTapped,
     );
+
+    // BÜYÜK YENİLİK: Uygulama KILLED durumundayken bildirimle açıldıysa yakala
+    final NotificationAppLaunchDetails? launchDetails = await _localNotifications.getNotificationAppLaunchDetails();
+    if (launchDetails != null && launchDetails.didNotificationLaunchApp) {
+      final response = launchDetails.notificationResponse;
+      if (response != null) {
+        // Kısa bir gecikme veriyoruz ki Router ve NavigatorKey hazır olsun
+        Future.delayed(const Duration(milliseconds: 1000), () {
+          _onNotificationTapped(response);
+        });
+      }
+    }
 
     AppLogger.info('LocalNotificationService', 'Initialized');
   }
@@ -118,7 +131,8 @@ class LocalNotificationService {
       if (productId != null && productId.isNotEmpty) {
         final context = navigatorKey.currentContext;
         if (context != null && context.mounted) {
-          Navigator.of(context).pushNamed('/product-detail/$productId');
+          // GoRouter push kullanımı
+          context.push('/product-detail/$productId');
         }
       }
     } catch (e) {

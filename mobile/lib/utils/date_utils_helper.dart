@@ -1,18 +1,19 @@
 import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class DateUtilsHelper {
   static String formatRelativeTime(DateTime? date) {
-    if (date == null) return 'Henüz taranmadı';
+    if (date == null) return 'common.never_scanned'.tr();
     
     final now = DateTime.now();
     final difference = now.difference(date);
     
     if (difference.inSeconds < 60) {
-      return 'Az önce güncellendi';
+      return 'common.just_now'.tr();
     } else if (difference.inMinutes < 60) {
-      return '${difference.inMinutes} dk önce güncellendi';
+      return 'common.minutes_ago'.tr(namedArgs: {'count': difference.inMinutes.toString()});
     } else if (difference.inHours < 24) {
-      return '${difference.inHours} saat önce güncellendi';
+      return 'common.hours_ago'.tr(namedArgs: {'count': difference.inHours.toString()});
     } else {
       return DateFormat('dd.MM.yyyy HH:mm').format(date);
     }

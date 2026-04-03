@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../providers/product_provider.dart';
 import '../utils/add_product_dialogs.dart';
 import 'add_product_text_field.dart';
 import 'add_product_components.dart';
+import '../utils/price_utils.dart';
 
 import '../core/app_theme.dart';
 import '../core/app_responsive.dart';
@@ -34,9 +36,9 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
     FocusScope.of(context).unfocus();
 
     final url = _urlController.text.trim();
-    final cleanPriceStr = _priceController.text.replaceAll('.', '');
+    final targetPrice = PriceUtils.parseTurkishPrice(_priceController.text);
 
-    if (url.isEmpty || cleanPriceStr.isEmpty) {
+    if (url.isEmpty || targetPrice == null) {
       AddProductDialogs.showErrorDialog(
         context: context,
         title: "Eksik Bilgi",
@@ -58,13 +60,11 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
       return;
     }
 
-    final targetPrice = double.tryParse(cleanPriceStr);
-
     setState(() => _isLoading = true);
 
     final errorMessage = await ref
         .read(productProvider.notifier)
-        .addProduct(url, targetPrice!);
+        .addProduct(url, targetPrice);
 
     if (mounted) {
       setState(() => _isLoading = false);
@@ -75,8 +75,8 @@ class _AddProductSheetState extends ConsumerState<AddProductSheet> {
       } else {
         AddProductDialogs.showErrorDialog(
           context: context,
-          title: "İşlem Başarısız",
-          message: errorMessage,
+          title: "common.error".tr(),
+          message: errorMessage.tr(),
           icon: errorMessage.contains("zaten")
               ? Icons.info_outline
               : Icons.error_outline,

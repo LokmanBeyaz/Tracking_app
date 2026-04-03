@@ -30,10 +30,10 @@ class AddProductTextField extends StatelessWidget {
       child: TextField(
         controller: controller,
         enabled: !isLoading,
-        keyboardType: isPrice ? TextInputType.number : TextInputType.url,
-        inputFormatters: isPrice
-            ? [FilteringTextInputFormatter.digitsOnly, PriceInputFormatter()]
-            : [],
+        keyboardType: isPrice
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : TextInputType.url,
+        inputFormatters: isPrice ? [PriceInputFormatter()] : [],
         decoration: InputDecoration(
           hintText: hint,
           prefixIcon: Icon(icon, color: color),

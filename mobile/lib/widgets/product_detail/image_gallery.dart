@@ -28,9 +28,7 @@ class _ImageGalleryState extends State<ImageGallery> {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = widget.isDarkMode
-        ? const Color(0xFF1E1E1E)
-        : Colors.grey[100]!;
+    final bgColor = Colors.transparent;
     final images = widget.images;
 
     return Column(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import '../providers/auth_provider.dart';
@@ -18,6 +19,8 @@ import '../utils/app_dialogs.dart';
 
 import '../core/app_theme.dart';
 import '../core/app_responsive.dart';
+import '../utils/price_utils.dart';
+import '../utils/price_input_formatter.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   final ProductModel product;
@@ -31,11 +34,40 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   List<Map<String, dynamic>> _history = [];
   bool _isLoadingHistory = true;
+  bool _isLoadingProduct = false;
+  late ProductModel _currentProduct;
 
   @override
   void initState() {
     super.initState();
+    _currentProduct = widget.product;
+    _checkAndFetchProduct();
     _fetchHistory();
+  }
+
+  Future<void> _checkAndFetchProduct() async {
+    if (_currentProduct.productName == 'common.loading'.tr()) {
+      final token = ref.read(authProvider).token;
+      if (token == null) return;
+
+      setState(() => _isLoadingProduct = true);
+      try {
+        final fullProduct = await ref
+            .read(productServiceProvider)
+            .getProductDetail(token, _currentProduct.productId);
+        if (mounted) {
+          setState(() {
+            _currentProduct = fullProduct;
+            _isLoadingProduct = false;
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isLoadingProduct = false);
+          ToastHelper.error(context, "product.error_loading_detail".tr());
+        }
+      }
+    }
   }
 
   Future<void> _fetchHistory() async {
@@ -76,37 +108,45 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   void _shareProduct(BuildContext context) async {
     try {
       await Share.share(
-        "Şu ürüne bir bak: ${widget.product.productName}\n\n"
-        "Güncel Fiyat: ${widget.product.currentPrice} TL\n\n"
-        "Ürün Linki: ${widget.product.productUrl}",
+        "product.share_msg".tr(namedArgs: {
+          'name': widget.product.productName,
+          'price': widget.product.currentPrice.toString(),
+          'url': widget.product.productUrl,
+        }),
       );
     } catch (e) {
       if (context.mounted) {
-        ToastHelper.error(context, 'Hata: $e');
+        ToastHelper.error(context, "common.error_prefix".tr(namedArgs: {'error': e.toString()}));
       }
     }
   }
 
   // HEDEF FİYAT GÜNCELLEME DİYALOĞU
   void _showUpdatePriceDialog(BuildContext context) {
+    final initialValue = NumberFormat.currency(
+      locale: 'tr_TR',
+      symbol: '',
+      decimalDigits: 2,
+    ).format(widget.product.targetPrice).trim();
+
     AppDialogs.showInputDialog(
       context: context,
-      title: "Hedefi Güncelle",
-      labelText: "Yeni Hedef Fiyat (TL)",
-      initialValue: widget.product.targetPrice.toString(),
-      keyboardType: TextInputType.number,
+      title: "product.update_target".tr(),
+      labelText: "product.target_label_tl".tr(),
+      initialValue: initialValue,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [PriceInputFormatter()],
       onConfirm: (val) async {
-        final newPriceStr = val.replaceAll(',', '.');
-        final newPrice = double.tryParse(newPriceStr);
+        final newPrice = PriceUtils.parseTurkishPrice(val);
         if (newPrice != null && newPrice > 0) {
           final success = await ref
               .read(productProvider.notifier)
               .updateTargetPrice(widget.product.trackId, newPrice);
           if (mounted) {
             if (success) {
-              ToastHelper.success(context, "Güncellendi!");
+              ToastHelper.success(context, "common.updated".tr());
             } else {
-              ToastHelper.error(context, "Başarısız!");
+              ToastHelper.error(context, "common.failed".tr());
             }
           }
         }
@@ -118,9 +158,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   void _showDeleteConfirmDialog(BuildContext context) {
     AppDialogs.showConfirmDialog(
       context: context,
-      title: "Takibi Durdur",
-      content: "Bu ürünü silmek istediğinize emin misiniz? Fiyat geçmişi de silinecektir.",
-      confirmText: "Evet, Durdur",
+      title: "product.stop_tracking".tr(),
+      content: "product.stop_tracking_confirm".tr(),
+      confirmText: "product.yes_stop".tr(),
       confirmColor: AppTheme.errorRed,
       icon: Icons.delete_forever_rounded,
       onConfirm: () async {
@@ -128,7 +168,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             .read(productProvider.notifier)
             .deleteProduct(widget.product.trackId);
         if (mounted && success) {
-          ToastHelper.error(context, "Silindi.");
+          ToastHelper.error(context, "common.deleted".tr());
           context.pop();
         }
       },
@@ -137,9 +177,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final product = widget.product;
+    // Güncellenmiş ürünü kullan
+    var product = _currentProduct;
+
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormat = NumberFormat.currency(locale: 'tr_TR', symbol: '₺');
     final lowestPrice = _history.isEmpty
         ? product.currentPrice
         : _history
@@ -157,7 +198,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          "Ürün Detayı",
+          "product.detail_title".tr(),
           style: GoogleFonts.poppins(
             fontSize: AppResponsive.scaleFont(context, 18), 
             fontWeight: FontWeight.bold
@@ -185,61 +226,79 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ImageGallery(images: images, isDarkMode: isDarkMode),
-                  SizedBox(height: AppTheme.paddingL),
-                  ProductInfoHeader(
-                    productName: product.productName,
-                    sellerName: product.sellerName,
-                  ),
-                  SizedBox(height: AppTheme.paddingL),
-                  PriceComparisonSection(
-                    currentPrice: product.currentPrice,
-                    targetPrice: product.targetPrice,
-                    lowestPrice: lowestPrice,
-                  ),
-                  SizedBox(height: AppTheme.paddingL),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        "Fiyat Geçmişi",
-                        style: GoogleFonts.poppins(
-                          fontSize: AppResponsive.scaleFont(context, 16),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: AppTheme.paddingM),
-                  if (_isLoadingHistory)
-                    const Center(child: CircularProgressIndicator())
-                  else if (_history.isEmpty)
-                    Center(
-                      child: Text(
-                        "Henüz fiyat değişimi yok.",
-                        style: GoogleFonts.poppins(color: Colors.grey),
+                  if (_isLoadingProduct)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(),
                       ),
                     )
-                  else
-                    ..._history.map((h) {
-                      final date = DateTime.parse(h['ChangeDate']);
-                      final isUp = _history.indexOf(h) < _history.length - 1 &&
-                          (h['Price'] as num) >
-                              (_history[_history.indexOf(h) + 1]['Price'] as num);
+                  else ...[
+                    ImageGallery(images: images, isDarkMode: isDarkMode),
+                    SizedBox(height: AppTheme.paddingL),
+                    ProductInfoHeader(
+                      productName: product.productName,
+                      sellerName: product.sellerName,
+                      siteName: product.siteName,
+                    ),
+                    SizedBox(height: AppTheme.paddingL),
+                    PriceComparisonSection(
+                      currentPrice: product.currentPrice,
+                      targetPrice: product.targetPrice,
+                      lowestPrice: lowestPrice,
+                    ),
+                    SizedBox(height: AppTheme.paddingL),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "product.price_history".tr(),
+                          style: GoogleFonts.poppins(
+                            fontSize: AppResponsive.scaleFont(context, 16),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: AppTheme.paddingM),
+                    if (_isLoadingHistory)
+                      const Center(child: CircularProgressIndicator())
+                    else if (_history.isEmpty)
+                      Center(
+                        child: Text(
+                          "product.no_history".tr(),
+                          style: GoogleFonts.poppins(color: Colors.grey),
+                        ),
+                      )
+                    else
+                      ...List.generate(_history.length, (index) {
+                        final h = _history[index];
+                        final dateStr = h['ChangeDate'] ?? h['changeDate'] ?? h['RecordDate'] ?? h['recordDate'];
+                        if (dateStr == null) return const SizedBox.shrink();
+                        
+                        final date = DateTime.parse(dateStr);
+                        final price = (h['Price'] ?? h['price'] ?? 0).toDouble();
+                        
+                        bool? isUp;
+                        if (index < _history.length - 1) {
+                          final nextPrice = (_history[index + 1]['Price'] ?? _history[index + 1]['price'] ?? 0).toDouble();
+                          isUp = price > nextPrice;
+                        }
 
-                      return PriceHistoryItem(
-                        date: DateFormat('dd MMMM yyyy', 'tr_TR').format(date),
-                        time: DateFormat('HH:mm').format(date),
-                        price: currencyFormat.format(h['Price']),
-                        isUp: isUp,
-                      );
-                    }),
-                  SizedBox(height: AppTheme.paddingL),
-                  ProductDetailActions(
-                    onGoToStore: () => _launchUrl(context, product.productUrl),
-                    onUpdateTarget: () => _showUpdatePriceDialog(context),
-                    onStopTracking: () => _showDeleteConfirmDialog(context),
-                  ),
+                        return PriceHistoryItem(
+                          date: DateFormat('dd MMMM yyyy', context.locale.toString()).format(date),
+                          time: DateFormat('HH:mm').format(date),
+                          price: PriceUtils.formatPrice(price),
+                          isUp: isUp ?? false,
+                        );
+                      }),
+                    SizedBox(height: AppTheme.paddingL),
+                    ProductDetailActions(
+                      onGoToStore: () => _launchUrl(context, product.productUrl),
+                      onUpdateTarget: () => _showUpdatePriceDialog(context),
+                      onStopTracking: () => _showDeleteConfirmDialog(context),
+                    ),
+                  ],
                   SizedBox(height: AppTheme.paddingXL),
                 ],
               ),

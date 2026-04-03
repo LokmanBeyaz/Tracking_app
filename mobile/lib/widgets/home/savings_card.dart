@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:easy_localization/easy_localization.dart';
+import '../../utils/price_utils.dart';
 
 class SavingsCard extends StatelessWidget {
   final double totalSavings;
@@ -29,15 +31,12 @@ class SavingsCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Toplam Tasarruf",
+                "home.savings_label".tr(),
                 style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
               ),
               const SizedBox(height: 4),
               Text(
-                NumberFormat.currency(
-                  locale: 'tr_TR',
-                  symbol: '₺',
-                ).format(totalSavings),
+                PriceUtils.formatPrice(totalSavings),
                 style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontSize: 28,

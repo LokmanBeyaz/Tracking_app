@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class ProductInfoHeader extends StatelessWidget {
   final String productName;
   final String sellerName;
+  final String siteName;
 
   const ProductInfoHeader({
     super.key,
     required this.productName,
     required this.sellerName,
+    required this.siteName,
   });
 
   @override
@@ -17,7 +20,7 @@ class ProductInfoHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "ÜRÜN BİLGİSİ",
+          "product.info_title".tr(),
           style: GoogleFonts.poppins(
             color: const Color(0xFF4E6AFF),
             fontSize: 12,
@@ -37,14 +40,23 @@ class ProductInfoHeader extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.storefront, size: 16, color: Colors.grey),
-            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.orange.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Icon(Icons.storefront_rounded, size: 14, color: Colors.orange),
+            ),
+            const SizedBox(width: 8),
             Text(
-              sellerName,
+              sellerName.isNotEmpty 
+                ? "$sellerName - $siteName" 
+                : siteName,
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 color: Colors.grey[600],
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

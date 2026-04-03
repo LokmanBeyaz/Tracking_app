@@ -172,13 +172,28 @@ class ProductController {
 
             // Her seferinde fresh scrape yap — fiyat/görsel/başlık güncel olsun
             console.log('🕵️ URL scrape ediliyor...');
-            const scrapedData = await scraperService.scrapeProduct(productUrl);
+            
+            let scrapedData;
+            try {
+                scrapedData = await scraperService.scrapeProduct(productUrl);
+            } catch (scrError) {
+                if (scrError.message === 'SITE_NOT_SUPPORTED') {
+                    return res.status(400).json({
+                        message: 'product.site_not_supported',
+                    });
+                }
+                throw scrError;
+            }
 
             if (!scrapedData || scrapedData.price === 0) {
                 return res.status(400).json({
-                    message: 'Fiyat tespit edilemedi. Linkin geçerli olduğundan emin olun.',
+                    message: 'product.price_not_found',
                 });
             }
+
+            const productName = scrapedData.title && scrapedData.title !== 'İsimsiz Ürün' 
+                ? scrapedData.title 
+                : (productUrl.split('/').pop() || 'Yeni Ürün');
 
             const imageUrlsJson = JSON.stringify(scrapedData.images || []);
 
@@ -190,30 +205,18 @@ class ProductController {
             let productId;
 
             if (productCheck.recordset.length > 0) {
-                // Mevcut kaydı güncel verilerle güncelle
+                // Mevcut kaydı güncel verilerle güncelle (SP üzerinden: Update + History + Notification)
                 productId = productCheck.recordset[0].ProductID;
+                
                 await pool.request()
-                    .input('ID', sql.Int, productId)
-                    .input('Name', sql.NVarChar, scrapedData.title || 'İsimsiz Ürün')
-                    .input('Seller', sql.NVarChar, scrapedData.seller || 'Bilinmeyen Satıcı')
-                    .input('Image', sql.NVarChar, scrapedData.image || '')
-                    .input('ImageURLs', sql.NVarChar(sql.MAX), imageUrlsJson)
-                    .input('Price', sql.Decimal(18, 2), scrapedData.price)
-                    .query('UPDATE Products SET ProductName=@Name, SellerName=@Seller, ImageURL=@Image, ImageURLs=@ImageURLs, CurrentPrice=@Price WHERE ProductID=@ID');
-                
-                // EK KONTROL: Eğer ürün zaten varsa ama geçmişi boşsa (eski kayıtlar için), ilk kaydı at
-                const historyCheck = await pool.request()
-                    .input('PID', sql.Int, productId)
-                    .query('SELECT COUNT(*) as count FROM PriceHistory WHERE ProductID = @PID');
-                
-                if (historyCheck.recordset[0].count === 0) {
-                    await pool.request()
-                        .input('PID', sql.Int, productId)
-                        .input('Price', sql.Decimal(18, 2), scrapedData.price)
-                        .query('INSERT INTO PriceHistory (ProductID, Price) VALUES (@PID, @Price)');
-                }
+                    .input('ProductID', sql.Int, productId)
+                    .input('NewPrice', sql.Decimal(18, 2), scrapedData.price)
+                    .input('NewName', sql.NVarChar, scrapedData.title || 'İsimsiz Ürün')
+                    .input('NewImage', sql.NVarChar, scrapedData.image || '')
+                    .input('NewSeller', sql.NVarChar, scrapedData.seller || 'Bilinmeyen Satıcı')
+                    .execute('sp_UpdateProductPrice');
 
-                console.log('✅ Mevcut ürün güncellendi (Seller:', scrapedData.seller, '), ProductID:', productId);
+                console.log('✅ Mevcut ürün güncellendi (SP via API), ProductID:', productId);
             } else {
                 // Yeni ürün ekle
                 const insertProduct = await pool.request()
@@ -229,13 +232,17 @@ class ProductController {
                         VALUES (@URL, @Name, @Seller, @Image, @ImageURLs, @Price)
                     `);
                 productId = insertProduct.recordset[0].ProductID;
-                console.log('✅ Yeni ürün eklendi (Seller:', scrapedData.seller, '), ProductID:', productId);
-
-                // İLK FİYAT GEÇMİŞİ KAYDI: Ürün ilk eklendiğinde geçmiş boş kalmasın diye mevcut fiyatı geçmişe ekle
+                
+                // İLK FİYAT GEÇMİŞİ KAYDI (SP üzerinden başlatıyoruz ki tüm audit logic çalışsın)
                 await pool.request()
-                    .input('PID', sql.Int, productId)
-                    .input('Price', sql.Decimal(18, 2), scrapedData.price)
-                    .query('INSERT INTO PriceHistory (ProductID, Price) VALUES (@PID, @Price)');
+                    .input('ProductID', sql.Int, productId)
+                    .input('NewPrice', sql.Decimal(18, 2), scrapedData.price)
+                    .input('NewName', sql.NVarChar, scrapedData.title || 'İsimsiz Ürün')
+                    .input('NewImage', sql.NVarChar, scrapedData.image || '')
+                    .input('NewSeller', sql.NVarChar, scrapedData.seller || 'Bilinmeyen Satıcı')
+                    .execute('sp_UpdateProductPrice');
+
+                console.log('✅ Yeni ürün eklendi ve ilk fiyat kaydı işlendi, ProductID:', productId);
             }
 
             // 2. Kullanıcı zaten takip ediyor mu?
@@ -343,7 +350,39 @@ class ProductController {
             res.status(500).json({ message: 'Sunucu hatası.' });
         }
     }
-    
+
+    async getProductDetail(req, res) {
+        const { id } = req.params; // ProductID
+        const userId = req.user.id;
+
+        try {
+            const pool = await sql.connect();
+            const result = await pool.request()
+                .input('PID', sql.Int, id)
+                .input('UID', sql.Int, userId)
+                .query(`
+                    SELECT 
+                        p.*, 
+                        ut.TargetPrice, 
+                        ut.TrackID as trackId,
+                        ut.IsNotificationEnabled,
+                        ut.Status
+                    FROM Products p
+                    JOIN UserTrackedItems ut ON p.ProductID = ut.ProductID
+                    WHERE p.ProductID = @PID AND ut.UserID = @UID
+                `);
+
+            if (result.recordset.length === 0) {
+                return res.status(404).json({ message: 'Ürün bulunamadı.' });
+            }
+
+            res.json(result.recordset[0]);
+        } catch (err) {
+            console.error('Ürün detay getirme hatası:', err);
+            res.status(500).json({ message: 'Detay verileri alınamadı.' });
+        }
+    }
+
     async getProductHistory(req, res) {
         const { id } = req.params; // ProductID
         try {
@@ -351,10 +390,10 @@ class ProductController {
             const result = await pool.request()
                 .input('PID', sql.Int, id)
                 .query(`
-                    SELECT Price, ChangeDate 
+                    SELECT Price, RecordDate 
                     FROM PriceHistory 
                     WHERE ProductID = @PID 
-                    ORDER BY ChangeDate DESC
+                    ORDER BY RecordDate DESC
                 `);
             res.json(result.recordset);
         } catch (e) {

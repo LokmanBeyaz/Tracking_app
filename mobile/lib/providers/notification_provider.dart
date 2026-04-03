@@ -20,7 +20,10 @@ class NotificationState {
     this.isPermissionGranted = false, // Varsayılan false, kontrolle güncellenecek
   });
 
-  int get unreadCount => notifications.where((n) => n['IsRead'] == false).length;
+  int get unreadCount => notifications.where((n) {
+        final isRead = n['IsRead'];
+        return isRead == false || isRead == 0;
+      }).length;
 
   NotificationState copyWith({
     bool? isLoading,
@@ -135,6 +138,32 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
     } catch (e) {
       AppLogger.error('delete_notification', e.toString());
       state = state.copyWith(error: e.toString());
+    }
+  }
+
+  Future<void> markAsRead(int id) async {
+    final token = _token;
+    if (token == null) return;
+
+    try {
+      // API isteği
+      await _service.markAsRead(token, id);
+      AppLogger.event('notification_marked_read', {'notificationId': id});
+
+      // Yerel state güncelleme (Okunmamış sayısının anında düşmesi için)
+      final updated = state.notifications.map((n) {
+        if (n['NotificationID'] == id) {
+          final newN = Map<String, dynamic>.from(n);
+          newN['IsRead'] = true;
+          return newN;
+        }
+        return n;
+      }).toList();
+
+      state = state.copyWith(notifications: updated);
+    } catch (e) {
+      AppLogger.error('mark_as_read', e.toString());
+      // Hata durumunda state'i bozma, sadece logla (veya kullanıcıya göster)
     }
   }
 }

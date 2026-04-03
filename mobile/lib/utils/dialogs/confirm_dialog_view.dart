@@ -18,7 +18,7 @@ class ConfirmDialogView extends StatelessWidget {
     required this.content,
     required this.confirmText,
     this.onConfirm,
-    this.cancelText = "Vazgeç",
+    required this.cancelText,
     this.confirmColor = AppTheme.primaryBlue,
     this.icon,
   });
@@ -60,7 +60,9 @@ class ConfirmDialogView extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: AppResponsive.scaleFont(context, 20),
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.textMainDark : AppTheme.textMainLight,
+                    color: isDark
+                        ? AppTheme.textMainDark
+                        : AppTheme.textMainLight,
                   ),
                 ),
                 SizedBox(height: AppTheme.paddingS),
@@ -69,7 +71,9 @@ class ConfirmDialogView extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: AppResponsive.scaleFont(context, 14),
-                    color: isDark ? AppTheme.textSubDark : AppTheme.textSubLight,
+                    color: isDark
+                        ? AppTheme.textSubDark
+                        : AppTheme.textSubLight,
                   ),
                 ),
                 SizedBox(height: AppTheme.paddingXL),
@@ -81,7 +85,9 @@ class ConfirmDialogView extends StatelessWidget {
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppTheme.radiusM),
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.radiusM,
+                            ),
                           ),
                         ),
                         child: Text(
@@ -108,7 +114,9 @@ class ConfirmDialogView extends StatelessWidget {
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppTheme.radiusM),
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.radiusM,
+                            ),
                           ),
                         ),
                         child: Text(

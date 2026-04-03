@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class ProductDetailActions extends StatelessWidget {
   final VoidCallback onGoToStore;
@@ -24,7 +25,7 @@ class ProductDetailActions extends StatelessWidget {
             onPressed: onGoToStore,
             icon: const Icon(Icons.open_in_new, color: Colors.white),
             label: Text(
-              "Mağazaya Git",
+              "product.go_to_store".tr(),
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -54,7 +55,7 @@ class ProductDetailActions extends StatelessWidget {
               elevation: 0,
             ),
             child: Text(
-              "Hedefi Güncelle",
+              "product.update_target".tr(),
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -76,7 +77,7 @@ class ProductDetailActions extends StatelessWidget {
               ),
             ),
             child: Text(
-              "Takibi Durdur",
+              "product.stop_tracking".tr(),
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,

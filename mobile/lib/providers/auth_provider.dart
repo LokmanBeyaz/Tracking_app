@@ -62,6 +62,8 @@ class AuthController extends StateNotifier<AuthState> {
           token: token,
         ),
       );
+      // Kayıtlı oturum varsa arka plan görevini başlat
+      WorkmanagerService.startPeriodicCheck();
     } else {
       AppLogger.info('AuthController', 'No saved session found');
     }

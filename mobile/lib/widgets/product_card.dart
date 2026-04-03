@@ -7,6 +7,7 @@ import '../models/product_model.dart';
 import '../core/app_theme.dart';
 import '../core/app_responsive.dart';
 import '../utils/date_utils_helper.dart';
+import '../utils/price_utils.dart';
 
 class ProductCard extends StatelessWidget {
   final ProductModel product;
@@ -16,7 +17,6 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final currencyFormat = NumberFormat.currency(locale: 'tr_TR', symbol: '₺');
 
     // İndirim var mı?
     final isDiscount = product.currentPrice < product.targetPrice;
@@ -43,7 +43,7 @@ class ProductCard extends StatelessWidget {
                   width: AppResponsive.scaleSpacing(context, 70),
                   height: AppResponsive.scaleSpacing(context, 70),
                   decoration: BoxDecoration(
-                    color: isDarkMode ? Colors.black54 : Colors.grey[100],
+                    color: Colors.transparent,
                     borderRadius: BorderRadius.circular(AppTheme.radiusS),
                   ),
                   child: ClipRRect(
@@ -79,16 +79,20 @@ class ProductCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        product.sellerName,
+                        product.sellerName.isNotEmpty 
+                          ? "${product.sellerName} - ${product.siteName}" 
+                          : product.siteName,
                         style: GoogleFonts.poppins(
                           fontSize: AppResponsive.scaleFont(context, 11),
                           fontWeight: FontWeight.w500,
                           color: Colors.grey[600],
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        currencyFormat.format(product.currentPrice),
+                        PriceUtils.formatPrice(product.currentPrice),
                         style: GoogleFonts.poppins(
                           fontSize: AppResponsive.scaleFont(context, 18),
                           fontWeight: FontWeight.bold,
@@ -104,7 +108,10 @@ class ProductCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: isDiscount
                             ? AppTheme.secondaryGreen.withValues(alpha: 0.15)
@@ -122,11 +129,15 @@ class ProductCard extends StatelessWidget {
                             ),
                           const SizedBox(width: 4),
                           Text(
-                            isDiscount ? "Düştü" : "Sabit",
+                            isDiscount
+                                ? "product.status_dropped".tr()
+                                : "product.status_stable".tr(),
                             style: GoogleFonts.poppins(
                               fontSize: AppResponsive.scaleFont(context, 12),
                               fontWeight: FontWeight.bold,
-                              color: isDiscount ? AppTheme.secondaryGreen : Colors.grey,
+                              color: isDiscount
+                                  ? AppTheme.secondaryGreen
+                                  : Colors.grey,
                             ),
                           ),
                         ],
@@ -169,7 +180,11 @@ class ProductCard extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  "Hedef: ${currencyFormat.format(product.targetPrice)}",
+                  "product.target_prefix".tr(
+                    namedArgs: {
+                      'price': PriceUtils.formatPrice(product.targetPrice),
+                    },
+                  ),
                   style: GoogleFonts.poppins(
                     fontSize: AppResponsive.scaleFont(context, 10),
                     color: Colors.grey,

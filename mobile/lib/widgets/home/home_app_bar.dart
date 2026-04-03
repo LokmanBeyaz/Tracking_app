@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
 
 class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final VoidCallback onSearchPressed;
 
-  const HomeAppBar({
-    super.key,
-    required this.onSearchPressed,
-  });
+  const HomeAppBar({super.key, required this.onSearchPressed});
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -20,21 +18,23 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final notificationState = ref.watch(notificationProvider);
-    final userName = authState.user?.fullName.split(' ')[0] ?? 'User';
+    final userName =
+        authState.user?.fullName.split(' ')[0] ??
+        'profile.default_user_name'.tr();
 
     return AppBar(
       title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            "Ana Sayfa",
+            "home.app_bar_title".tr(),
             style: GoogleFonts.poppins(
               fontSize: 22,
               fontWeight: FontWeight.bold,
             ),
           ),
           Text(
-            "Hoş geldin, $userName",
+            "home.welcome".tr(namedArgs: {'name': userName}),
             style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
           ),
         ],
@@ -61,7 +61,10 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 1.5),
                   ),
-                  constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                  constraints: const BoxConstraints(
+                    minWidth: 14,
+                    minHeight: 14,
+                  ),
                   child: const Center(
                     child: Text(
                       '!',
@@ -85,10 +88,15 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 1.5),
                   ),
-                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
                   child: Center(
                     child: Text(
-                      notificationState.unreadCount > 9 ? '9+' : '${notificationState.unreadCount}',
+                      notificationState.unreadCount > 9
+                          ? '9+'
+                          : '${notificationState.unreadCount}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,

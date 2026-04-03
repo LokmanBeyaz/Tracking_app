@@ -25,25 +25,56 @@ class ProductModel {
     this.lastUpdated,
   });
 
+  String get siteName {
+    try {
+      final host = Uri.parse(productUrl).host.toLowerCase();
+      if (host.contains('trendyol')) return 'Trendyol';
+      if (host.contains('hepsiburada')) return 'Hepsiburada';
+      if (host.contains('amazon')) return 'Amazon';
+      if (host.contains('n11')) return 'N11';
+      if (host.contains('pazarama')) return 'Pazarama';
+      if (host.contains('cimri')) return 'Cimri';
+      if (host.contains('akakce')) return 'Akakçe';
+      return host.replaceAll('www.', '').split('.').first.toUpperCase();
+    } catch (_) {
+      return '';
+    }
+  }
+
   // JSON'dan Dart Objesine çevirme (Backend PascalCase gönderiyor)
   factory ProductModel.fromJson(Map<String, dynamic> json) {
-    // ImageURLs JSON string olarak geliyor: '["url1","url2"]'
     List<String> parsedImages = [];
     final rawImages = json['ImageURLs'];
+
+    // Placeholder filtre listesi (Backend'e paralel)
+    bool isPlaceholder(String url) {
+      final low = url.toLowerCase();
+      return low.contains('no-image') || 
+             low.contains('placeholder') || 
+             low.contains('gorsel-yok') ||
+             low.contains('image-not-found');
+    }
+
     if (rawImages != null && rawImages is String && rawImages.isNotEmpty) {
       try {
-        final decoded = rawImages
-            .replaceAll('[', '')
-            .replaceAll(']', '')
-            .split(',')
-            .map((s) => s.trim().replaceAll('"', ''))
-            .where((s) => s.isNotEmpty && s.startsWith('http'))
-            .toList();
-        parsedImages = decoded;
+        // Manuel split yerine daha güvenli temizleme
+        final cleanJson = rawImages.trim();
+        if (cleanJson.startsWith('[') && cleanJson.endsWith(']')) {
+           final items = cleanJson
+              .substring(1, cleanJson.length - 1)
+              .split(',')
+              .map((e) => e.trim().replaceAll('"', ''))
+              .where((e) => e.isNotEmpty && e.startsWith('http') && !isPlaceholder(e))
+              .toList();
+           parsedImages = items;
+        }
       } catch (_) {}
     }
 
-    final mainImage = json['ImageURL'] ?? '';
+    String mainImage = json['ImageURL'] ?? '';
+    if (mainImage.isNotEmpty && isPlaceholder(mainImage)) {
+      mainImage = ''; // Placeholder ise temizle
+    }
     // Kapak resmi listedeyse onu öne al, yoksa başa ekle
     if (mainImage.isNotEmpty && !parsedImages.contains(mainImage)) {
       parsedImages.insert(0, mainImage);
@@ -55,21 +86,26 @@ class ProductModel {
       updatedDate = DateTime.tryParse(json['LastUpdated'].toString());
     }
 
+    String rawSeller = json['SellerName'] ?? json['sellerName'] ?? '';
+    if (rawSeller == 'Bilinmeyen Satıcı' || rawSeller == 'Bilinmiyor') {
+      rawSeller = '';
+    }
+
     return ProductModel(
-      trackId: json['TrackID'] ?? 0,
-      productId: json['productId'] ?? 0,
-      productName: json['ProductName'] ?? 'İsimsiz Ürün',
-      sellerName: json['SellerName'] ?? 'Bilinmeyen Satıcı',
-      currentPrice: (json['CurrentPrice'] ?? 0).toDouble(),
-      targetPrice: (json['TargetPrice'] ?? 0).toDouble(),
+      trackId: json['TrackID'] ?? json['trackId'] ?? 0,
+      productId: json['ProductID'] ?? json['productId'] ?? 0,
+      productName: json['ProductName'] ?? json['productName'] ?? 'İsimsiz Ürün',
+      sellerName: rawSeller,
+      currentPrice: (json['CurrentPrice'] ?? json['currentPrice'] ?? 0).toDouble(),
+      targetPrice: (json['TargetPrice'] ?? json['targetPrice'] ?? 0).toDouble(),
       imageUrl: mainImage.isNotEmpty
           ? mainImage
           : (parsedImages.isNotEmpty ? parsedImages[0] : ''),
       imageUrls: parsedImages.isNotEmpty
           ? parsedImages
           : (mainImage.isNotEmpty ? [mainImage] : []),
-      productUrl: json['ProductURL'] ?? '',
-      status: json['Status'] ?? 'Tracking',
+      productUrl: json['ProductURL'] ?? json['productUrl'] ?? '',
+      status: json['Status'] ?? json['status'] ?? 'Tracking',
       lastUpdated: updatedDate,
     );
   }

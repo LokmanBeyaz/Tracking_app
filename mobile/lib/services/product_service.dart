@@ -27,6 +27,22 @@ class ProductService {
     }
   }
 
+  // Tekil Ürün Getir
+  Future<ProductModel> getProductDetail(String token, int productId) async {
+    try {
+      final response = await _dio.get(
+        '${ApiConstants.baseUrl}/products/$productId',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      if (response.statusCode == 200) {
+        return ProductModel.fromJson(response.data);
+      }
+      throw Exception('Ürün bulunamadı.');
+    } catch (e) {
+      throw Exception('Ürün detayı yüklenemedi: $e');
+    }
+  }
+
   // Yeni Ürün Takip Et
   // --- ÜRÜN TAKİBİ BAŞLAT ---
   // Artık sadece true/false değil, hata varsa "hata mesajını", başarılıysa "SUCCESS" dönüyor.

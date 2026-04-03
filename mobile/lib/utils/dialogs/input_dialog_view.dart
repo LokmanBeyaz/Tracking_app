@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_responsive.dart';
 
@@ -10,6 +12,7 @@ class InputDialogView extends StatefulWidget {
   final Function(String) onConfirm;
   final TextInputType keyboardType;
   final IconData? icon;
+  final List<TextInputFormatter>? inputFormatters;
 
   const InputDialogView({
     super.key,
@@ -19,6 +22,7 @@ class InputDialogView extends StatefulWidget {
     required this.onConfirm,
     this.keyboardType = TextInputType.text,
     this.icon = Icons.edit_rounded,
+    this.inputFormatters,
   });
 
   @override
@@ -95,6 +99,7 @@ class _InputDialogViewState extends State<InputDialogView> {
                       borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 1.5),
                     ),
                   ),
+                  inputFormatters: widget.inputFormatters,
                 ),
                 SizedBox(height: AppTheme.paddingL),
                 SizedBox(
@@ -113,7 +118,7 @@ class _InputDialogViewState extends State<InputDialogView> {
                       ),
                     ),
                     child: Text(
-                      "Güncelle",
+                      "common.update".tr(),
                       style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
                     ),
                   ),

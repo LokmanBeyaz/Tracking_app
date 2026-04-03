@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'dialogs/dialog_transitions.dart';
 import 'dialogs/confirm_dialog_view.dart';
 import 'dialogs/input_dialog_view.dart';
 import 'dialogs/info_dialog_view.dart';
+import '../widgets/home/add_product_dialog_view.dart';
 
 class AppDialogs {
   AppDialogs._();
@@ -14,7 +17,7 @@ class AppDialogs {
     required String content,
     required String confirmText,
     VoidCallback? onConfirm,
-    String cancelText = "Vazgeç",
+    String? cancelText,
     Color confirmColor = const Color(0xFF4E6AFF),
     IconData? icon,
   }) {
@@ -25,7 +28,7 @@ class AppDialogs {
         content: content,
         confirmText: confirmText,
         onConfirm: onConfirm,
-        cancelText: cancelText,
+        cancelText: cancelText ?? "common.cancel".tr(),
         confirmColor: confirmColor,
         icon: icon,
       ),
@@ -41,6 +44,7 @@ class AppDialogs {
     required Function(String) onConfirm,
     TextInputType keyboardType = TextInputType.text,
     IconData? icon = Icons.edit_rounded,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return DialogTransitions.showCustomDialog(
       context: context,
@@ -51,6 +55,7 @@ class AppDialogs {
         onConfirm: onConfirm,
         keyboardType: keyboardType,
         icon: icon,
+        inputFormatters: inputFormatters,
       ),
     );
   }
@@ -73,6 +78,14 @@ class AppDialogs {
         color: color,
         onConfirm: onConfirm,
       ),
+    );
+  }
+
+  /// Yeni Ürün Ekleme Diyaloğu
+  static Future<void> showAddProductDialog(BuildContext context) {
+    return DialogTransitions.showCustomDialog(
+      context: context,
+      child: const AddProductDialogView(),
     );
   }
 }

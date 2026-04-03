@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AddProductLabel extends StatelessWidget {
@@ -60,7 +61,7 @@ class AddProductSubmitButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 15),
                   Text(
-                    "Ürün Analiz Ediliyor...",
+                    "product.loading_analyze".tr(),
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -70,7 +71,7 @@ class AddProductSubmitButton extends StatelessWidget {
                 ],
               )
             : Text(
-                'Takibi Başlat',
+                "product.add_btn".tr(),
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -97,13 +98,13 @@ class _AddProductLoadingMessageState extends State<AddProductLoadingMessage> {
   Timer? _msgTimer;
 
   static const _loadingMessages = [
-    "🌐 Ürün sayfası açılıyor...",
-    "🔍 Fiyat bilgisi taranıyor...",
-    "🖼️  Ürün görselleri alınıyor...",
-    "📦 Veriler kaydediliyor...",
-    "⏳ Bu işlem 30-60 saniye sürebilir...",
-    "🔒 Bot koruması aşılıyor...",
-    "✅ Neredeyse bitti...",
+    "product.msg_loading_page",
+    "product.msg_scanning_price",
+    "product.msg_getting_images",
+    "product.msg_saving_data",
+    "product.msg_wait_time",
+    "product.msg_bypass_bot",
+    "product.msg_almost_done",
   ];
 
   @override
@@ -162,7 +163,7 @@ class _AddProductLoadingMessageState extends State<AddProductLoadingMessage> {
             ),
           ),
           child: Text(
-            _loadingMessages[_loadingMsgIndex],
+            _loadingMessages[_loadingMsgIndex].tr(),
             key: ValueKey(_loadingMsgIndex),
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
@@ -175,7 +176,7 @@ class _AddProductLoadingMessageState extends State<AddProductLoadingMessage> {
         const SizedBox(height: 8),
         Center(
           child: Text(
-            "Lütfen uygulamayı kapatmayın",
+            "product.loading_stay_here".tr(),
             style: GoogleFonts.poppins(fontSize: 11, color: Colors.grey[400]),
           ),
         ),

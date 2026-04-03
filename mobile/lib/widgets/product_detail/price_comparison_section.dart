@@ -1,5 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../../utils/price_utils.dart';
 import 'price_box.dart';
 
 class PriceComparisonSection extends StatelessWidget {
@@ -16,30 +17,28 @@ class PriceComparisonSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.currency(locale: 'tr_TR', symbol: '₺');
-
     return Row(
       children: [
         Expanded(
           child: PriceBox(
-            title: "MEVCUT",
-            price: currencyFormat.format(currentPrice),
+            title: "product.cur_price".tr(),
+            price: PriceUtils.formatPrice(currentPrice),
             isPrimary: true,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: PriceBox(
-            title: "HEDEF",
-            price: currencyFormat.format(targetPrice),
+            title: "product.tgt_price".tr(),
+            price: PriceUtils.formatPrice(targetPrice),
             isPrimary: false,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: PriceBox(
-            title: "EN DÜŞÜK",
-            price: currencyFormat.format(lowestPrice),
+            title: "product.low_price".tr(),
+            price: PriceUtils.formatPrice(lowestPrice),
             isPrimary: false,
           ),
         ),

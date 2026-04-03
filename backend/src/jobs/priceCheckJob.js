@@ -35,61 +35,26 @@ const checkPrices = async () => {
                     const newData = await scraperService.scrapeProduct(product.ProductURL);
 
                     if (!newData || newData.price === 0) {
-                        console.log(`❌ Fiyat çekilemedi: ${product.ProductURL}`);
+                        console.log(`❌ Fiyat çekilemedi (Skip): [ID:${product.ProductID}] ${product.ProductURL}`);
                         return;
                     }
 
-                    // Fiyat Değişti mi?
-                    const isPriceChanged = newData.price != product.CurrentPrice;
+                    const oldPrice = Number(product.CurrentPrice || 0);
+                    const newPrice = Number(newData.price);
 
-                    if (isPriceChanged) {
-                        console.log(`💰 Fiyat Değişti! ${product.ProductName.substring(0, 20)}: ${product.CurrentPrice} -> ${newData.price}`);
+                    // Master Scraper: Tüm mantık (Update, History, Notification) tek bir Stored Procedure ile hallediliyor.
+                    await pool.request()
+                        .input('ProductID', sql.Int, product.ProductID)
+                        .input('NewPrice', sql.Decimal(18, 2), newPrice)
+                        .input('NewName', sql.NVarChar, newData.title || product.ProductName)
+                        .input('NewImage', sql.NVarChar, newData.image || '')
+                        .input('NewSeller', sql.NVarChar, newData.seller || 'Bilinmeyen Satıcı')
+                        .execute('sp_UpdateProductPrice');
 
-                        // Fiyatı güncelle ve Geçmişe ekle
-                        await pool.request()
-                            .input('Price', sql.Decimal(18, 2), newData.price)
-                            .input('PID', sql.Int, product.ProductID)
-                            .query('UPDATE Products SET CurrentPrice = @Price, LastUpdated = GETDATE() WHERE ProductID = @PID');
-
-                        await pool.request()
-                            .input('PID', sql.Int, product.ProductID)
-                            .input('Price', sql.Decimal(18, 2), newData.price)
-                            .query('INSERT INTO PriceHistory (ProductID, Price) VALUES (@PID, @Price)');
-
-                        // Bildirim Kontrolü
-                        const usersToNotify = await pool.request()
-                            .input('PID', sql.Int, product.ProductID)
-                            .input('CurrentPrice', sql.Decimal(18, 2), newData.price)
-                            .query(`
-                                SELECT UserID, TargetPrice 
-                                FROM UserTrackedItems 
-                                WHERE ProductID = @PID 
-                                AND TargetPrice >= @CurrentPrice
-                                AND IsNotificationEnabled = 1
-                            `);
-
-                        for (const user of usersToNotify.recordset) {
-                            const oldPrice = product.CurrentPrice;
-                            const newPrice = newData.price;
-                            const diff = oldPrice - newPrice;
-                            const percent = Math.round((diff / oldPrice) * 100);
-
-                            const message = `${product.ProductName} için büyük bir fırsat! 📉 %${percent} indirimle fiyat ${oldPrice} TL -> ${newPrice} TL'ye düştü!`;
-
-                            await pool.request()
-                                .input('UID', sql.Int, user.UserID)
-                                .input('PID', sql.Int, product.ProductID)
-                                .input('Title', sql.NVarChar, 'Muhteşem İndirim! 📉')
-                                .input('Message', sql.NVarChar, message)
-                                .input('Type', sql.NVarChar, 'PriceDrop')
-                                .query('INSERT INTO Notifications (UserID, ProductID, Title, Message, Type) VALUES (@UID, @PID, @Title, @Message, @Type)');
-                        }
+                    if (Math.abs(oldPrice - newPrice) > 0.01) {
+                        console.log(`💰 Fiyat Değişti! [ID:${product.ProductID}] ${product.ProductName.substring(0, 20)}: ${oldPrice} -> ${newPrice} (DB Prosedürü İşlendi)`);
                     } else {
-                        // Fiyat değişmese bile LastUpdated tarihini güncelle (Verinin taze olduğunu bilmek için)
-                        await pool.request()
-                            .input('PID', sql.Int, product.ProductID)
-                            .query('UPDATE Products SET LastUpdated = GETDATE() WHERE ProductID = @PID');
-                        console.log(`💤 Değişiklik yok: ${product.ProductName.substring(0, 20)}`);
+                        console.log(`💤 Değişiklik yok: [ID:${product.ProductID}] ${product.ProductName.substring(0, 20)}`);
                     }
                 } catch (err) {
                     console.error(`❌ Ürün tarama hatası (${product.ProductID}):`, err.message);
@@ -109,11 +74,11 @@ const checkPrices = async () => {
 };
 
 const startCronJob = () => {
-    // Dakikada 1 kez çalış
-    cron.schedule('*/1 * * * *', () => {
+    // 5 dakikada 1 kez çalış
+    cron.schedule('*/5 * * * *', () => {
         checkPrices();
     });
-    console.log('⏳ Otomatik fiyat takip servisi başlatıldı (Dakikada 1 kez çalışıyor).');
+    console.log('⏳ Otomatik fiyat takip servisi başlatıldı (Her 5 dakikada bir çalışıyor).');
 };
 
 // checkPrices fonksiyonunu da dışarı aktarıyoruz ki server.js'den manuel çağırabilelim

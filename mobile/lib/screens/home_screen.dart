@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../models/product_model.dart';
 import '../providers/product_provider.dart';
 import '../widgets/product_card.dart';
-import '../widgets/add_product_sheet.dart';
 import '../widgets/product_search_delegate.dart';
 import '../widgets/home/home_app_bar.dart';
 import '../widgets/home/savings_card.dart';
+import '../utils/app_dialogs.dart';
 
 import '../core/app_theme.dart';
 import '../core/app_responsive.dart';
@@ -28,15 +29,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
-  void _showAddProductSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      isDismissible: false,
-      enableDrag: false,
-      builder: (context) => const AddProductSheet(),
-    );
+  void _showAddProductDialog() {
+    AppDialogs.showAddProductDialog(context);
   }
 
   void _handleSearch(List<ProductModel> products) {
@@ -59,7 +53,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onSearchPressed: () => _handleSearch(productState.products),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _showAddProductSheet,
+        onPressed: _showAddProductDialog,
         backgroundColor: AppTheme.primaryBlue,
         child: const Icon(Icons.add, color: Colors.white),
       ),
@@ -75,7 +69,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  "Takip Listesi",
+                  "home.tracking_list".tr(),
                   style: GoogleFonts.poppins(
                     fontSize: AppResponsive.scaleFont(context, 18),
                     fontWeight: FontWeight.bold,
@@ -140,7 +134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            "Henüz ürün eklenmedi.",
+            "home.empty_list".tr(),
             style: GoogleFonts.poppins(color: Colors.grey),
           ),
         ],

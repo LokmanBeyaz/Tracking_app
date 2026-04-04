@@ -21,6 +21,8 @@ class ProductCard extends StatelessWidget {
     // İndirim var mı?
     final isDiscount = product.currentPrice < product.targetPrice;
     final isStale = DateUtilsHelper.isStale(product.lastUpdated);
+    final isRecentChange = product.priceLastChangedAt != null &&
+        DateTime.now().difference(product.priceLastChangedAt!).inHours < 24;
 
     return GestureDetector(
       onTap: () {
@@ -131,13 +133,15 @@ class ProductCard extends StatelessWidget {
                           Text(
                             isDiscount
                                 ? "product.status_dropped".tr()
-                                : "product.status_stable".tr(),
+                                : (isRecentChange 
+                                    ? "product.status_updated".tr() 
+                                    : "product.status_stable".tr()),
                             style: GoogleFonts.poppins(
                               fontSize: AppResponsive.scaleFont(context, 12),
                               fontWeight: FontWeight.bold,
                               color: isDiscount
                                   ? AppTheme.secondaryGreen
-                                  : Colors.grey,
+                                  : (isRecentChange ? AppTheme.primaryBlue : Colors.grey),
                             ),
                           ),
                         ],
@@ -171,7 +175,11 @@ class ProductCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      DateUtilsHelper.formatRelativeTime(product.lastUpdated),
+                      product.priceLastChangedAt != null
+                          ? DateUtilsHelper.formatRelativeTime(product.priceLastChangedAt)
+                          : "product.tracking_started".tr(namedArgs: {
+                              'date': DateFormat('dd.MM.yyyy').format(product.createdAt ?? DateTime.now()),
+                            }),
                       style: GoogleFonts.poppins(
                         fontSize: AppResponsive.scaleFont(context, 10),
                         color: Colors.grey,

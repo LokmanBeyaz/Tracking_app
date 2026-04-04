@@ -31,7 +31,7 @@ class AddProductTextField extends StatelessWidget {
         controller: controller,
         enabled: !isLoading,
         keyboardType: isPrice
-            ? const TextInputType.numberWithOptions(decimal: true)
+            ? const TextInputType.numberWithOptions(decimal: false)
             : TextInputType.url,
         inputFormatters: isPrice ? [PriceInputFormatter()] : [],
         decoration: InputDecoration(

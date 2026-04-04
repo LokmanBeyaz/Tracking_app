@@ -72,16 +72,17 @@ class _AddProductDialogViewState extends ConsumerState<AddProductDialogView> {
         Navigator.pop(context);
         ToastHelper.success(context, "product.success_add".tr());
       } else {
+        // Backend'den gelen anahtarı çevir (veya ham mesajı göster)
+        final translatedMessage = errorMessage.tr();
+        final isAlreadyTracking = errorMessage == "product.already_tracking" || 
+                                 errorMessage.contains("zaten"); // Geriye dönük uyumluluk için
+
         AddProductDialogs.showErrorDialog(
           context: context,
           title: "product.error_title".tr(),
-          message: errorMessage,
-          icon: errorMessage.contains("zaten")
-              ? Icons.info_outline
-              : Icons.error_outline,
-          color: errorMessage.contains("zaten")
-              ? AppTheme.primaryBlue
-              : AppTheme.errorRed,
+          message: translatedMessage,
+          icon: isAlreadyTracking ? Icons.info_outline : Icons.error_outline,
+          color: isAlreadyTracking ? AppTheme.primaryBlue : AppTheme.errorRed,
         );
       }
     }

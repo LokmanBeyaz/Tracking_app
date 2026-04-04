@@ -45,47 +45,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final password = _passwordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
 
-    // 1. Boş alan kontrolü
-    if (name.isEmpty ||
-        email.isEmpty ||
-        password.isEmpty ||
-        confirmPassword.isEmpty) {
-      _showError('register.empty_fields_error'.tr());
-      return;
-    }
-
-    // 2. E-posta format kontrolü — Türkçe karakterler dahil tüm harflere izin verilir
-    if (!email.contains('@') || !email.contains('.')) {
-      _showError('register.invalid_email'.tr());
-      return;
-    }
-
-    // 3. Şifre uzunluk kontrolü
-    if (password.length < 6) {
-      _showError('register.password_length_error'.tr());
-      return;
-    }
-
-    // 4. Şifre eşleşme kontrolü
-    if (password != confirmPassword) {
-      _showError('register.password_match_error'.tr());
-      return;
-    }
-
     AppLogger.event('register_attempt', {'email': email, 'name': name});
 
-    final success = await ref
-        .read(authProvider.notifier)
-        .register(name, email, password);
+    final success = await ref.read(authProvider.notifier).register(
+          name: name,
+          email: email,
+          password: password,
+          confirmPassword: confirmPassword,
+        );
 
     if (success && mounted) {
-      AppLogger.event('register_success', {'email': email});
       ToastHelper.success(context, 'register.success_msg'.tr());
       context.go('/login');
-    } else {
+    } else if (!success && mounted) {
       final error = ref.read(authProvider).errorMessage;
-      AppLogger.error('register_failed', error ?? 'unknown');
-      if (mounted) _showError(error ?? 'common.error'.tr());
+      _showError(error ?? 'common.error'.tr());
     }
   }
 

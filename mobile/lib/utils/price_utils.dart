@@ -40,8 +40,8 @@ class PriceUtils {
     final formatter = NumberFormat.currency(
       locale: 'tr_TR',
       symbol: '₺',
-      decimalDigits: 2,
-      customPattern: '#,##0.00 ¤',
+      decimalDigits: 0,
+      customPattern: '#,##0 ¤',
     );
     return formatter.format(price);
   }

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -121,18 +122,56 @@ class AuthController extends StateNotifier<AuthState> {
     state = AuthState(isAuthenticated: false);
   }
 
-  Future<bool> register(String name, String email, String password) async {
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    // 1. Boş alan kontrolü
+    if (name.isEmpty ||
+        email.isEmpty ||
+        password.isEmpty ||
+        confirmPassword.isEmpty) {
+      state = state.copyWith(errorMessage: 'register.empty_fields_error'.tr());
+      return false;
+    }
+
+    // 2. E-posta format kontrolü
+    if (!email.contains('@') || !email.contains('.')) {
+      state = state.copyWith(errorMessage: 'register.invalid_email'.tr());
+      return false;
+    }
+
+    // 3. Şifre uzunluk kontrolü
+    if (password.length < 6) {
+      state = state.copyWith(
+        errorMessage: 'register.password_length_error'.tr(),
+      );
+      return false;
+    }
+
+    // 4. Şifre eşleşme kontrolü
+    if (password != confirmPassword) {
+      state = state.copyWith(
+        errorMessage: 'register.password_match_error'.tr(),
+      );
+      return false;
+    }
+
     final stopwatch = Stopwatch()..start();
+    state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       await _authService.register(name, email, password);
       stopwatch.stop();
       AppLogger.event('register_success', {'email': email});
       AppLogger.perf('register_api', stopwatch.elapsedMilliseconds);
+      state = state.copyWith(isLoading: false);
       return true;
     } catch (e) {
       stopwatch.stop();
       AppLogger.error('register', e.toString());
-      state = state.copyWith(errorMessage: e.toString());
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }

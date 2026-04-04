@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'core/app_theme.dart';
 import 'core/app_router.dart';
 import 'core/localization_config.dart';
 import 'utils/app_logger.dart';
 import 'services/notifications/local_notification_service.dart';
 import 'services/notifications/workmanager_service.dart';
+import 'services/notifications/fcm_service.dart';
+import 'core/api_constants.dart';
+import 'package:dio/dio.dart';
+
 import 'providers/notification_provider.dart';
 import 'providers/auth_provider.dart';
 
@@ -15,13 +21,16 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
 
-  // Yatay modu kapat — sadece dikey (portrait) mod izin ver
+  // Firebase başlat
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Yatay modu kapat
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  // Bildirim servislerini başlat
+  // Yerel bildirim ve workmanager
   await LocalNotificationService.initialize();
   await WorkmanagerService.initialize();
 
@@ -42,6 +51,26 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _initFcm();
+  }
+
+  /// FCM token'ı al ve backend'e kaydet
+  Future<void> _initFcm() async {
+    final authState = ref.read(authProvider);
+    if (!authState.isAuthenticated || authState.token == null) return;
+    await FcmService.instance.initialize(
+      onTokenReceived: (token) async {
+        try {
+          await Dio().put(
+            '${ApiConstants.baseUrl}/products/fcm-token',
+            data: {'fcmToken': token},
+            options: Options(
+              headers: {'Authorization': 'Bearer ${authState.token}'},
+            ),
+          );
+        } catch (_) {}
+      },
+    );
   }
 
   @override

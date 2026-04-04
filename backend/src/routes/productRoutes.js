@@ -4,15 +4,17 @@ const productController = require('../controllers/productController');
 const { protect } = require('../middleware/authMiddleware.js');
 
 // --- ÜRÜN ROTLARI ---
-router.get('/my-list', protect, productController.getMyList);
-router.post('/track', protect, productController.trackProduct);
-router.post('/scrape', productController.scrapeOnly);          // Anlık scrape (auth gerekmez)
+router.post('/track', protect, (req, res) => productController.trackProduct(req, res));
+router.get('/my-list', protect, (req, res) => productController.getMyList(req, res));
 
-router.put('/:id/target-price', protect, productController.updateTargetPrice);
-router.delete('/:id', protect, productController.deleteProduct);
+// FCM Token kaydet (mobil ve web push için)
+router.put('/fcm-token', protect, (req, res) => productController.saveFcmToken(req, res));
 
-// --- GEÇMİŞ ROTU ---
-router.get('/:id', protect, productController.getProductDetail);
-router.get('/:id/history', protect, productController.getProductHistory);
+router.put('/:id/target-price', protect, (req, res) => productController.updateTargetPrice(req, res));
+router.delete('/:id', protect, (req, res) => productController.deleteProduct(req, res));
+
+// Detay ve geçmiş (trackId üzerinden)
+router.get('/:id/history', protect, (req, res) => productController.getPriceHistory(req, res));
+router.get('/:id', protect, (req, res) => productController.getProductDetail(req, res));
 
 module.exports = router;

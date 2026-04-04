@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 
-import '../providers/product_provider.dart';
+import '../models/product_model.dart';
+import '../providers/analysis_provider.dart';
 import '../widgets/product_card.dart';
 import '../widgets/analysis/savings_stat_card.dart';
 import '../widgets/analysis/stat_box.dart';
@@ -20,39 +21,12 @@ class AnalysisScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final productState = ref.watch(productProvider);
-
-    // --- VERİ ANALİZİ ---
-    final allProducts = productState.products;
-    final opportunities = allProducts.where((p) => p.currentPrice < p.targetPrice).toList();
-    final trackingOnly = allProducts.where((p) => p.currentPrice >= p.targetPrice).toList();
-
-    double totalSavings = 0;
-    double maxDropPercent = 0;
-    
-    for (var p in opportunities) {
-      totalSavings += (p.targetPrice - p.currentPrice);
-      double dropPercent = ((p.targetPrice - p.currentPrice) / p.targetPrice) * 100;
-      if (dropPercent > maxDropPercent) maxDropPercent = dropPercent;
-    }
-
-    // Platform gruplama
-    final platformMap = <String, int>{};
-    for (var p in allProducts) {
-      final site = p.sellerName;
-      platformMap[site] = (platformMap[site] ?? 0) + 1;
-    }
-
-    // Sıralı platform listesi
-    final sortedPlatforms = platformMap.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final state = ref.watch(analysisProvider);
+    final controller = ref.read(analysisProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          "analysis.title".tr(),
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
-        ),
+        title: Text("analysis.title".tr(), style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
         centerTitle: true,
         actions: [
           IconButton(
@@ -66,135 +40,23 @@ class AnalysisScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- 1. GENEL ÖZET KARTI ---
             SavingsStatCard(
-              totalSavingsFormatted: PriceUtils.formatPrice(totalSavings),
-              opportunitiesCount: opportunities.length,
+              totalSavingsFormatted: PriceUtils.formatPrice(state.totalSavings),
+              opportunitiesCount: state.opportunities.length,
             ),
             SizedBox(height: AppTheme.paddingL),
-
-            // --- 2. İKİLİ STATBOX ---
-            Row(
-              children: [
-                Expanded(
-                  child: StatBox(
-                    icon: Icons.track_changes_outlined,
-                    iconColor: AppTheme.primaryBlue,
-                    title: "analysis.total_tracking".tr(),
-                    value: "${allProducts.length}",
-                  ),
-                ),
-                SizedBox(width: AppTheme.paddingM),
-                Expanded(
-                  child: StatBox(
-                    icon: Icons.trending_down_rounded,
-                    iconColor: AppTheme.secondaryGreen,
-                    title: "analysis.max_drop".tr(),
-                    value: "%${maxDropPercent.toStringAsFixed(0)}",
-                  ),
-                ),
-              ],
-            ),
+            _buildQuickStats(state),
             SizedBox(height: AppTheme.paddingL),
-
-            // --- 3. ÜRÜN DURUM DAĞILIMI (PIE CHART) ---
-            AnalysisChartCard(
-              title: "analysis.distribution_title".tr(),
-              chart: PieChart(
-                PieChartData(
-                  sectionsSpace: 4,
-                  centerSpaceRadius: 40,
-                  sections: [
-                    PieChartSectionData(
-                      value: opportunities.length.toDouble(),
-                      title: opportunities.isNotEmpty ? "${opportunities.length}" : "",
-                      color: AppTheme.secondaryGreen,
-                      radius: 50,
-                      titleStyle: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                    PieChartSectionData(
-                      value: trackingOnly.length.toDouble(),
-                      title: trackingOnly.isNotEmpty ? "${trackingOnly.length}" : "",
-                      color: AppTheme.primaryBlue.withValues(alpha: 0.6),
-                      radius: 40,
-                      titleStyle: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                    if (allProducts.isEmpty)
-                      PieChartSectionData(
-                        value: 1,
-                        title: "!",
-                        color: Colors.grey.withValues(alpha: 0.2),
-                        radius: 30,
-                      ),
-                  ],
-                ),
-              ),
-              legend: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _LegendItem(color: AppTheme.secondaryGreen, label: "analysis.status_deal".tr()),
-                  const SizedBox(width: 20),
-                  _LegendItem(color: AppTheme.primaryBlue.withValues(alpha: 0.6), label: "analysis.status_tracking".tr()),
-                ],
-              ),
-            ),
+            _buildDistributionChart(state),
             SizedBox(height: AppTheme.paddingL),
-
-            // --- 4. PLATFORM ANALİZİ ---
-            AnalysisChartCard(
-              title: "analysis.platform_title".tr(),
-              chart: ListView(
-                physics: const NeverScrollableScrollPhysics(),
-                children: allProducts.isEmpty
-                    ? [Center(child: Text("analysis.no_data".tr()))]
-                    : sortedPlatforms.map((e) {
-                        return PlatformStatItem(
-                          platform: e.key,
-                          count: e.value,
-                          percentage: e.value / allProducts.length,
-                          color: _getPlatformColor(e.key),
-                        );
-                      }).toList(),
-              ),
-            ),
+            _buildPlatformAnalysis(state, controller),
             SizedBox(height: AppTheme.paddingL),
-
-            // --- 5. EN İYİ FIRSATLAR LİSTESİ ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  "analysis.best_deals".tr(),
-                  style: GoogleFonts.poppins(
-                    fontSize: AppResponsive.scaleFont(context, 18),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (opportunities.isNotEmpty)
-                  Text(
-                    "analysis.count_deals".tr(args: [opportunities.length.toString()]),
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: AppTheme.secondaryGreen,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
+            _buildOpportunitiesHeader(context, state.opportunities.length),
             const SizedBox(height: 16),
-
-            if (opportunities.isEmpty)
+            if (state.opportunities.isEmpty)
               _EmptyDealPlaceholder()
             else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: opportunities.length,
-                itemBuilder: (context, index) {
-                  return ProductCard(product: opportunities[index]);
-                },
-              ),
-
+              _buildOpportunitiesList(state.opportunities),
             const SizedBox(height: 40),
           ],
         ),
@@ -202,19 +64,130 @@ class AnalysisScreen extends ConsumerWidget {
     );
   }
 
-  Color _getPlatformColor(String platform) {
-    if (platform.contains("Trendyol")) return Colors.orange;
-    if (platform.contains("Amazon")) return Colors.amber;
-    if (platform.contains("Hepsiburada")) return Colors.deepOrange;
-    if (platform.contains("N11")) return Colors.purple;
-    return AppTheme.primaryBlue;
+  Widget _buildQuickStats(AnalysisState state) {
+    return Row(
+      children: [
+        Expanded(
+          child: StatBox(
+            icon: Icons.track_changes_outlined,
+            iconColor: AppTheme.primaryBlue,
+            title: "analysis.total_tracking".tr(),
+            value: "${state.allProducts.length}",
+          ),
+        ),
+        SizedBox(width: AppTheme.paddingM),
+        Expanded(
+          child: StatBox(
+            icon: Icons.trending_down_rounded,
+            iconColor: AppTheme.secondaryGreen,
+            title: "analysis.max_drop".tr(),
+            value: "%${state.maxDropPercent.toStringAsFixed(0)}",
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDistributionChart(AnalysisState state) {
+    return AnalysisChartCard(
+      title: "analysis.distribution_title".tr(),
+      chart: PieChart(
+        PieChartData(
+          sectionsSpace: 4,
+          centerSpaceRadius: 40,
+          sections: [
+            PieChartSectionData(
+              value: state.opportunities.length.toDouble(),
+              title: state.opportunities.isNotEmpty ? "${state.opportunities.length}" : "",
+              color: AppTheme.secondaryGreen,
+              radius: 50,
+              titleStyle: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            PieChartSectionData(
+              value: state.trackingOnly.length.toDouble(),
+              title: state.trackingOnly.isNotEmpty ? "${state.trackingOnly.length}" : "",
+              color: AppTheme.primaryBlue.withValues(alpha: 0.6),
+              radius: 40,
+              titleStyle: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            if (state.allProducts.isEmpty)
+              PieChartSectionData(
+                value: 1,
+                title: "!",
+                color: Colors.grey.withValues(alpha: 0.2),
+                radius: 30,
+              ),
+          ],
+        ),
+      ),
+      legend: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _LegendItem(color: AppTheme.secondaryGreen, label: "analysis.status_deal".tr()),
+          const SizedBox(width: 20),
+          _LegendItem(color: AppTheme.primaryBlue.withValues(alpha: 0.6), label: "analysis.status_tracking".tr()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlatformAnalysis(AnalysisState state, AnalysisController controller) {
+    return AnalysisChartCard(
+      title: "analysis.platform_title".tr(),
+      chart: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        children: state.allProducts.isEmpty
+            ? [Center(child: Text("analysis.no_data".tr()))]
+            : state.sortedPlatforms.map((e) {
+                return PlatformStatItem(
+                  platform: e.key,
+                  count: e.value,
+                  percentage: e.value / state.allProducts.length,
+                  color: controller.getPlatformColor(e.key),
+                );
+              }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildOpportunitiesHeader(BuildContext context, int count) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          "analysis.best_deals".tr(),
+          style: GoogleFonts.poppins(
+            fontSize: AppResponsive.scaleFont(context, 18),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        if (count > 0)
+          Text(
+            "analysis.count_deals".tr(args: [count.toString()]),
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: AppTheme.secondaryGreen,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildOpportunitiesList(List<ProductModel> opportunities) {
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: opportunities.length,
+      itemBuilder: (context, index) => ProductCard(product: opportunities[index]),
+    );
   }
 }
 
 class _LegendItem extends StatelessWidget {
   final Color color;
   final String label;
-
   const _LegendItem({required this.color, required this.label});
 
   @override

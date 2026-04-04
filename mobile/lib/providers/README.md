@@ -2,11 +2,10 @@
 
 Bu dizin, uygulamanın state management (Riverpod) mantığını içerir.
 
-## Son Değişiklikler (31.03.2026)
-- **notification_provider.dart:** 
-    - Bildirim izni durumu (`isPermissionGranted`) eklendi.
-    - `checkPermissionStatus` ve `requestNotificationPermission` metodları eklendi.
-    - Okunmamış bildirim sayısını hesaplayan `unreadCount` getter'ı eklendi.
+## Son Değişiklikler (04.04.2026)
+- **product_detail_provider.dart:** [YENİ] Ürün detay sayfası için State ve Controller sınıfları.
+- **analysis_provider.dart:** [YENİ] Analiz ekranı istatistikleri ve platform renk yönetimi.
+- **auth_provider.dart:** Kayıt (register) ve profil güncelleme (updateProfile) metodlarına kapsamlı doğrulama ve state yönetimi eklendi.
 
 ### Mimari Kararlar
-- MVVM mimarisine uygun olarak, izin yönetimi ve bildirim sayaç mantığı UI'dan ayırılıp provider seviyesine çekildi.
+- **MVVM:** Tüm state yönetimi Provider/Notifier katmanına çekildi. UI katmanı stateless/statelss consumer widget'lara dönüştürülerek sadeleştirildi.

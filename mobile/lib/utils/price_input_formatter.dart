@@ -6,7 +6,7 @@ class PriceInputFormatter extends TextInputFormatter {
   final NumberFormat _formatter = NumberFormat.currency(
     locale: 'tr_TR',
     symbol: '',
-    decimalDigits: 2,
+    decimalDigits: 0,
   );
 
   @override
@@ -23,7 +23,7 @@ class PriceInputFormatter extends TextInputFormatter {
        return newValue.copyWith(text: '');
     }
 
-    double value = double.parse(newText) / 100;
+    double value = double.parse(newText);
     String formatted = _formatter.format(value).trim();
 
     return newValue.copyWith(

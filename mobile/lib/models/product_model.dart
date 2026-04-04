@@ -10,6 +10,8 @@ class ProductModel {
   final String productUrl;
   final String status;
   final DateTime? lastUpdated;
+  final DateTime? priceLastChangedAt;
+  final DateTime? createdAt;
 
   ProductModel({
     required this.trackId,
@@ -23,6 +25,8 @@ class ProductModel {
     required this.productUrl,
     required this.status,
     this.lastUpdated,
+    this.priceLastChangedAt,
+    this.createdAt,
   });
 
   String get siteName {
@@ -55,9 +59,21 @@ class ProductModel {
              low.contains('image-not-found');
     }
 
+    // URL Normalizasyonu (Query string temizleme — karşılaştırma için)
+    String normalizeUrl(String url) {
+      if (url.isEmpty) return '';
+      try {
+        final uri = Uri.parse(url);
+        // Amazon/Vatan gibi sitelerde query paramlar genellikle boyuttur.
+        // Karşılaştırma için bunları temizliyoruz ama orijinal URL'yi saklıyoruz.
+        return "${uri.scheme}://${uri.host}${uri.path}";
+      } catch (_) {
+        return url.split('?').first;
+      }
+    }
+
     if (rawImages != null && rawImages is String && rawImages.isNotEmpty) {
       try {
-        // Manuel split yerine daha güvenli temizleme
         final cleanJson = rawImages.trim();
         if (cleanJson.startsWith('[') && cleanJson.endsWith(']')) {
            final items = cleanJson
@@ -66,24 +82,56 @@ class ProductModel {
               .map((e) => e.trim().replaceAll('"', ''))
               .where((e) => e.isNotEmpty && e.startsWith('http') && !isPlaceholder(e))
               .toList();
-           parsedImages = items;
+           
+           // Tekilleştirme mantığı
+           final Set<String> normalizedSet = {};
+           for (var img in items) {
+             final norm = normalizeUrl(img);
+             if (norm.isNotEmpty && !normalizedSet.contains(norm)) {
+               normalizedSet.add(norm);
+               parsedImages.add(img);
+             }
+           }
         }
       } catch (_) {}
     }
 
     String mainImage = json['ImageURL'] ?? '';
     if (mainImage.isNotEmpty && isPlaceholder(mainImage)) {
-      mainImage = ''; // Placeholder ise temizle
+      mainImage = '';
     }
-    // Kapak resmi listedeyse onu öne al, yoksa başa ekle
-    if (mainImage.isNotEmpty && !parsedImages.contains(mainImage)) {
-      parsedImages.insert(0, mainImage);
+
+    // Kapak resmi listede (normalize edilmiş haliyle) yoksa başa ekle
+    if (mainImage.isNotEmpty) {
+      final mainNorm = normalizeUrl(mainImage);
+      bool alreadyExists = parsedImages.any((img) => normalizeUrl(img) == mainNorm);
+      
+      if (!alreadyExists) {
+        parsedImages.insert(0, mainImage);
+      } else {
+        // Eğer varsa ama kapak resmi ilk sırada değilse, onu ilk sıraya taşı
+        int index = parsedImages.indexWhere((img) => normalizeUrl(img) == mainNorm);
+        if (index > 0) {
+          final existing = parsedImages.removeAt(index);
+          parsedImages.insert(0, existing);
+        }
+      }
     }
 
     // Tarih ayrıştırma
     DateTime? updatedDate;
     if (json['LastUpdated'] != null) {
       updatedDate = DateTime.tryParse(json['LastUpdated'].toString());
+    }
+
+    DateTime? priceChangedDate;
+    if (json['PriceLastChangedAt'] != null) {
+      priceChangedDate = DateTime.tryParse(json['PriceLastChangedAt'].toString());
+    }
+
+    DateTime? additionDate;
+    if (json['CreatedAt'] != null) {
+      additionDate = DateTime.tryParse(json['CreatedAt'].toString());
     }
 
     String rawSeller = json['SellerName'] ?? json['sellerName'] ?? '';
@@ -107,6 +155,33 @@ class ProductModel {
       productUrl: json['ProductURL'] ?? json['productUrl'] ?? '',
       status: json['Status'] ?? json['status'] ?? 'Tracking',
       lastUpdated: updatedDate,
+      priceLastChangedAt: priceChangedDate,
+      createdAt: additionDate,
+    );
+  }
+
+  // --- MODEL YARDIMCILARI ---
+  
+  ProductModel copyWith({
+    double? targetPrice,
+    String? status,
+    DateTime? lastUpdated,
+    DateTime? priceLastChangedAt,
+  }) {
+    return ProductModel(
+      trackId: trackId,
+      productId: productId,
+      productName: productName,
+      sellerName: sellerName,
+      currentPrice: currentPrice,
+      targetPrice: targetPrice ?? this.targetPrice,
+      imageUrl: imageUrl,
+      imageUrls: imageUrls,
+      productUrl: productUrl,
+      status: status ?? this.status,
+      lastUpdated: lastUpdated ?? this.lastUpdated,
+      priceLastChangedAt: priceLastChangedAt ?? this.priceLastChangedAt,
+      createdAt: createdAt,
     );
   }
 }

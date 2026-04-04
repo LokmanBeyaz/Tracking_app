@@ -2,13 +2,12 @@
 
 Uygulama genelinde kullanılan atomik bileşenler burada toplanmaktadır.
 
-## Son Değişiklikler (31.03.2026)
-- **ProductCard:** Ürün kartı tasarımı modernleştirildi. 
-  - `Son Kontrol` süresi (`DateUtilsHelper` ile) eklendi.
-  - Hedef fiyat gösterimi ve 24 saati geçen veriler için `Stale` (Bayat) ikonu eklendi.
-- **AddProductSheet:** Ürün ekleme penceresindeki veri akışı doğrulandı.
+## Son Değişiklikler (04.04.2026)
+- **ProductCard:** Alt metin alanı, fiyat değişim zamanına (`priceLastChangedAt`) duyarlı hale getirildi. 
+- **product_detail/:** Fiyat geçmişi listesi (`PriceHistoryList`) bağımsız bir organ haline getirildi.
+- **common/:** `AuthHeader` ve `AppTextField` bileşenleri kayıt ekranındaki yeni akışa göre optimize edildi.
 
 ## Dosyalar
-- `product_card.dart`: Liste elemanlarının görsel sunumu.
-- `add_product_sheet.dart`: Yeni ürün ekleme formu.
-- `common/`: Buton, Textfield gibi temel atomik parçalar.
+- `product_card.dart`: Liste elemanlarının dinamik zaman gösterimi.
+- `widgets/product_detail/`: Detay sayfası alt bileşenleri.
+- `common/`: Merkezi yönetilen atomik UI parçaları.

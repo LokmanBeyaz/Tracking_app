@@ -29,7 +29,67 @@ class ScraperEngine {
 
             // J-SON-LD ve DOM Taraması
             const data = await page.evaluate((cfg, blockedPatterns) => {
-                const siteType = cfg.siteType;
+                const results = {
+                    priceText: '',
+                    title: '',
+                    seller: '',
+                    coverImage: '',
+                    images: []
+                };
+
+                // Helper: JSON içinden anahtar ara (derin arama)
+                function findInJson(obj, keys) {
+                    if (!obj || typeof obj !== 'object') return null;
+                    for (const key of keys) {
+                        if (obj[key] !== undefined) return obj[key];
+                    }
+                    for (const k in obj) {
+                        const val = findInJson(obj[k], keys);
+                        if (val !== null) return val;
+                    }
+                    return null;
+                }
+
+                // 1) MASTER PARSING: JSON-LD, OG Tags, __INITIAL_STATE__
+                try {
+                    // JSON-LD
+                    const scripts = Array.from(document.querySelectorAll('script[type="application/ld+json"]'));
+                    for (const script of scripts) {
+                        try {
+                            const json = JSON.parse(script.innerText);
+                            const price = findInJson(json, ['price', 'lowPrice', 'amount']);
+                            const name = findInJson(json, ['name', 'headline', 'title']);
+                            if (price) results.priceText = String(price);
+                            if (name) results.title = name;
+                        } catch (e) {}
+                    }
+
+                    // Open Graph & Meta Tags
+                    const ogPrice = document.querySelector('meta[property="og:price:amount"]')?.content || 
+                                   document.querySelector('meta[name="twitter:data1"]')?.content;
+                    const ogTitle = document.querySelector('meta[property="og:title"]')?.content;
+                    const ogImage = document.querySelector('meta[property="og:image"]')?.content;
+
+                    if (ogPrice && !results.priceText) results.priceText = ogPrice;
+                    if (ogTitle && !results.title) results.title = ogTitle;
+                    if (ogImage && !results.coverImage) results.coverImage = ogImage;
+
+                    // Script states (Trendyol/Hepsiburada vb)
+                    const stateScripts = Array.from(document.querySelectorAll('script')).filter(s => 
+                        s.innerText.includes('__INITIAL_STATE__') || 
+                        s.innerText.includes('window.product') ||
+                        s.innerText.includes('__PRODUCT_DETAIL_APP_INITIAL_STATE__')
+                    );
+                    
+                    for (const s of stateScripts) {
+                        const text = s.innerText;
+                        // Regex ile basit eşleşme araması (çok ağır parse etmeden)
+                        const pMatch = text.match(/"price"\s*:\s*(\d+(\.\d+)?)/i) || text.match(/sellingPrice\s*:\s*(\d+(\.\d+)?)/i);
+                        if (pMatch && !results.priceText) results.priceText = pMatch[1];
+                    }
+                } catch (e) {
+                    console.error('Master Parsing Error:', e);
+                }
 
                 function toAbsoluteUrl(src) {
                     if (!src) return '';
@@ -62,102 +122,120 @@ class ScraperEngine {
                     return true;
                 }
 
-                // 1) FİYAT BULMA
-                let priceText = '';
+                // 2) DOM FALLBACK: SELECTORS (Meta datası eksikse veya daha doğruysa)
+                // FİYAT
                 let bestPriceScore = -1;
-
                 for (const sel of cfg.priceSelectors) {
                     const elements = document.querySelectorAll(sel);
                     elements.forEach(el => {
-                        if (el && el.innerText.trim()) {
-                            let score = 0;
-                            const txt = el.innerText.trim();
-                            
-                            // Ana içerik alanındaysa puanı uçur
-                            if (el.closest('main') || el.closest('[class*="product-info"]') || el.closest('#product-info') || el.closest('.product-detail')) {
-                                score += 1000;
-                            }
-
-                            // Öneri/Reklam/Liste alanındaysa puanı ciddi şekilde kır
-                            // PTTAVM: article, .card__dfYph, ins- (Insider)
-                            if (el.closest('article') || el.closest('[class*="card__"]') || el.closest('[class*="recommended"]') || 
-                                el.closest('[class*="similar"]') || el.closest('[class*="suggestion"]') || 
-                                el.closest('[class*="ins-"]') || el.closest('.product-list')) {
-                                score -= 2000; // Ana içerik bonusunu sıfırlayıp negatif yap
-                            }
-
-                            if (score > bestPriceScore) {
-                                bestPriceScore = score;
-                                priceText = txt;
+                        if (el) {
+                            let txt = (el.innerText || el.getAttribute('content') || '').trim();
+                            if (txt) {
+                                let score = 0;
+                                if (el.closest('main') || el.closest('[class*="product-info"]') || el.closest('#product-info') || el.closest('.product-detail')) {
+                                    score += 1000;
+                                }
+                                if (el.closest('article') || el.closest('[class*="card__"]') || el.closest('[class*="recommended"]') || 
+                                    el.closest('[class*="similar"]') || el.closest('[class*="suggestion"]') || 
+                                    el.closest('[class*="ins-"]') || el.closest('.product-list')) {
+                                    score -= 2000;
+                                }
+                                if (score > bestPriceScore) {
+                                    bestPriceScore = score;
+                                    results.priceText = txt;
+                                }
                             }
                         }
                     });
-                    if (priceText && bestPriceScore >= 1000) break; // Eğer ana içerikte bulduysak diğer seçicilere bakmaya gerek yok
+                    if (results.priceText && bestPriceScore >= 1000) break;
                 }
 
-                // 2) BAŞLIK BULMA
-                let title = '';
-                for (const sel of cfg.titleSelectors) {
-                    const el = document.querySelector(sel);
-                    if (el && el.innerText.trim()) {
-                        title = el.innerText.trim();
-                        break;
-                    }
-                }
-
-                // 3) SATICI BULMA
-                let seller = '';
-                if (cfg.sellerSelectors) {
-                    for (const sel of cfg.sellerSelectors) {
+                // BAŞLIK
+                if (!results.title) {
+                    for (const sel of cfg.titleSelectors) {
                         const el = document.querySelector(sel);
-                        if (el && el.innerText.trim()) {
-                            seller = el.innerText.trim();
-                            break;
+                        if (el) {
+                            const val = (el.innerText || el.getAttribute('content') || '').trim();
+                            if (val) {
+                                results.title = val;
+                                break;
+                            }
                         }
                     }
                 }
 
-                // 4) GÖRSEL BULMA (SCORING)
+                // SATICI
+                if (cfg.sellerSelectors) {
+                    for (const sel of cfg.sellerSelectors) {
+                        const el = document.querySelector(sel);
+                        if (el) {
+                            const val = (el.innerText || el.getAttribute('content') || '').trim();
+                            if (val) {
+                                results.seller = val;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // GÖRSEL (SCORING)
                 let imageCandidates = [];
+                let galleryImages = new Set();
+                
                 const allImgs = Array.from(document.querySelectorAll('img'));
                 allImgs.forEach(img => {
                     const src = img.src || img.getAttribute('data-src') || img.getAttribute('data-original');
                     if (src && isProductImage(src, img)) {
                         let score = 0;
                         const srcAbs = toAbsoluteUrl(src);
-                        
-                        // Eğer bu görsel DB'den gelen spesifik bir seçici ile eşleşiyorsa devasa puan ver
                         for (const sel of cfg.imageSelectors) {
                             if (img.matches(sel) || img.closest(sel)) {
                                 score += 2000; 
                                 break;
                             }
                         }
-
-                        // Ana içerik alanındaysa puanı artır
+                        if (cfg.gallerySelectors) {
+                            for (const sel of cfg.gallerySelectors) {
+                                if (img.matches(sel) || img.closest(sel)) {
+                                    score += 1000;
+                                    galleryImages.add(srcAbs);
+                                    break;
+                                }
+                            }
+                        }
                         if (img.closest('main') || img.closest('[class*="product-info"]') || img.closest('#product-info') || img.closest('.product-detail')) {
                             score += 500;
                         }
-
                         if (srcAbs.includes('product') || srcAbs.includes('detail')) score += 100;
-                        if (siteType === 'incehesap' && srcAbs.includes('og_resimler')) score -= 500;
                         imageCandidates.push({ src: srcAbs, score });
                     }
                 });
 
                 imageCandidates.sort((a, b) => b.score - a.score);
                 
-                let coverImage = '';
-                if (imageCandidates.length > 0) {
-                    if (siteType === 'incehesap' && imageCandidates.length > 2) {
-                        coverImage = imageCandidates[2].src; // Incehesap özel skip
+                let coverImg = results.coverImage || '';
+                if (!coverImg && imageCandidates.length > 0) {
+                    if (cfg.siteType === 'incehesap' && imageCandidates.length > 2) {
+                        coverImg = imageCandidates[2].src;
                     } else {
-                        // Diğer sitelerde (Amazon/Vatan vb) en yüksek puanlıyı al
-                        coverImage = imageCandidates[0].src;
+                        coverImg = imageCandidates[0].src;
                     }
                 }
 
-                return { priceText, title, seller, coverImage, images: coverImage ? [coverImage] : [] };
+                if (coverImg) galleryImages.add(coverImg);
+                const finalImages = Array.from(galleryImages);
+                if (coverImg && finalImages.indexOf(coverImg) > 0) {
+                    finalImages.splice(finalImages.indexOf(coverImg), 1);
+                    finalImages.unshift(coverImg);
+                }
+
+                return { 
+                    priceText: results.priceText, 
+                    title: results.title, 
+                    seller: results.seller, 
+                    coverImage: coverImg, 
+                    images: finalImages.length > 0 ? finalImages : (coverImg ? [coverImg] : []) 
+                };
             }, config, this.BLOCKED_PATTERNS);
 
             return data;

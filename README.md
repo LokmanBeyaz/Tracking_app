@@ -1,5 +1,8 @@
 # Price Tracker — Full-Stack E-Commerce Price Monitoring System
 
+[![CI](https://github.com/LokmanBeyaz/Tracking_app/actions/workflows/ci.yml/badge.svg)](https://github.com/LokmanBeyaz/Tracking_app/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A full-stack price tracking platform consisting of a **Node.js + Express + MSSQL** backend with a database-driven **Puppeteer/Cheerio scraping engine** and a **Flutter (Riverpod + GoRouter)** cross-platform mobile client.
 
 Users paste product URLs from supported e-commerce marketplaces, set a target price, view historical price charts, and receive push/local notifications when prices drop or items return to stock.

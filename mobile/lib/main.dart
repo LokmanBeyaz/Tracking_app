@@ -21,8 +21,21 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
 
-  // Firebase başlat
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Initialize Firebase only when real platform credentials are configured
+  if (DefaultFirebaseOptions.isConfigured) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (e, st) {
+      AppLogger.error('Firebase', e, st);
+    }
+  } else {
+    AppLogger.info(
+      'Firebase',
+      'Skipping Firebase init: placeholder options detected. Run flutterfire configure.',
+    );
+  }
 
   // Yatay modu kapat
   await SystemChrome.setPreferredOrientations([
@@ -56,19 +69,22 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
 
   /// FCM token'ı al ve backend'e kaydet
   Future<void> _initFcm() async {
+    if (!DefaultFirebaseOptions.isConfigured) return;
     final authState = ref.read(authProvider);
     if (!authState.isAuthenticated || authState.token == null) return;
     await FcmService.instance.initialize(
       onTokenReceived: (token) async {
         try {
           await Dio().put(
-            '${ApiConstants.baseUrl}/products/fcm-token',
+            '${ApiConstants.baseUrl}${ApiConstants.fcmTokenEndpoint}',
             data: {'fcmToken': token},
             options: Options(
               headers: {'Authorization': 'Bearer ${authState.token}'},
             ),
           );
-        } catch (_) {}
+        } catch (e, st) {
+          AppLogger.error('FCM', e, st);
+        }
       },
     );
   }

@@ -54,7 +54,7 @@ class NotificationItem extends ConsumerWidget {
 
     // Okunmamış vurgusu (Hafif bir arka plan veya yan çizgi yerine daha premium bir nokta)
     final unreadBg = !isRead
-        ? AppTheme.primaryBlue.withOpacity(0.05)
+        ? AppTheme.primaryBlue.withValues(alpha: 0.05)
         : Colors.transparent;
 
     String titleText = notif["Title"] ?? 'Bildirim';
@@ -106,13 +106,13 @@ class NotificationItem extends ConsumerWidget {
           padding: EdgeInsets.all(AppTheme.paddingM),
           decoration: BoxDecoration(
             color: isDark
-                ? (isRead ? Colors.transparent : Colors.white.withOpacity(0.03))
+                ? (isRead ? Colors.transparent : Colors.white.withValues(alpha: 0.03))
                 : (isRead ? Colors.white : unreadBg),
             borderRadius: BorderRadius.circular(AppTheme.radiusM),
             border: Border.all(
               color: !isRead
-                  ? AppTheme.primaryBlue.withOpacity(0.2)
-                  : (isDark ? Colors.white10 : Colors.black.withOpacity(0.03)),
+                  ? AppTheme.primaryBlue.withValues(alpha: 0.2)
+                  : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.03)),
               width: 1,
             ),
             boxShadow: (!isDark && isRead) ? AppTheme.cardShadow : [],

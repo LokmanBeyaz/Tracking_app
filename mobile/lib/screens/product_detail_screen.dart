@@ -140,17 +140,24 @@ class ProductDetailScreen extends ConsumerWidget {
     }
   }
 
-  void _shareProduct(BuildContext context, ProductModel product) async {
+  Future<void> _shareProduct(BuildContext context, ProductModel product) async {
     try {
-      await Share.share(
-        "product.share_msg".tr(namedArgs: {
-          'name': product.productName,
-          'price': product.currentPrice.toString(),
-          'url': product.productUrl,
-        }),
+      await SharePlus.instance.share(
+        ShareParams(
+          text: "product.share_msg".tr(namedArgs: {
+            'name': product.productName,
+            'price': product.currentPrice.toString(),
+            'url': product.productUrl,
+          }),
+        ),
       );
     } catch (e) {
-      if (context.mounted) ToastHelper.error(context, "common.error_prefix".tr(namedArgs: {'error': e.toString()}));
+      if (context.mounted) {
+        ToastHelper.error(
+          context,
+          "common.error_prefix".tr(namedArgs: {'error': e.toString()}),
+        );
+      }
     }
   }
 

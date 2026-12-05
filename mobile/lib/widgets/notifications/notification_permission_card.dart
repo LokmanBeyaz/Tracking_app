@@ -19,7 +19,7 @@ class NotificationPermissionCard extends StatelessWidget {
         color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF5F9FF),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF2D7BFE).withOpacity(0.3),
+          color: const Color(0xFF2D7BFE).withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -28,7 +28,7 @@ class NotificationPermissionCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF2D7BFE).withOpacity(0.1),
+              color: const Color(0xFF2D7BFE).withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(

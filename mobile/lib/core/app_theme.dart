@@ -35,7 +35,7 @@ class AppTheme {
 
   static List<BoxShadow> get cardShadow => [
     BoxShadow(
-      color: Colors.black.withOpacity(0.05),
+      color: Colors.black.withValues(alpha: 0.05),
       blurRadius: 15,
       offset: const Offset(0, 5),
     ),
@@ -76,7 +76,7 @@ class AppTheme {
     scaffoldBackgroundColor: bgDark,
     primaryColor: primaryBlue,
     cardColor: cardDark,
-    dividerColor: Colors.white.withOpacity(0.1),
+    dividerColor: Colors.white.withValues(alpha: 0.1),
     textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,

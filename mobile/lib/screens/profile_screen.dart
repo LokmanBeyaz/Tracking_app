@@ -133,15 +133,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  void _handleUpdate() async {
-    final success = await ref.read(authProvider.notifier).updateProfile(_nameController.text.trim(), _passwordController.text.trim());
-    if (context.mounted) {
-      if (success) {
-        ToastHelper.success(context, 'profile.success_msg'.tr());
-        _passwordController.clear();
-      } else {
-        ToastHelper.error(context, ref.read(authProvider).errorMessage ?? 'profile.error_msg'.tr());
-      }
+  Future<void> _handleUpdate() async {
+    final success = await ref
+        .read(authProvider.notifier)
+        .updateProfile(_nameController.text.trim(), _passwordController.text.trim());
+    if (!mounted) return;
+    if (success) {
+      ToastHelper.success(context, 'profile.success_msg'.tr());
+      _passwordController.clear();
+    } else {
+      ToastHelper.error(
+        context,
+        ref.read(authProvider).errorMessage ?? 'profile.error_msg'.tr(),
+      );
     }
   }
 

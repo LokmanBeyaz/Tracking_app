@@ -1,36 +1,55 @@
 const sql = require('mssql');
-require('dotenv').config();
+const env = require('./env');
+const logger = require('../utils/logger');
 
-if (!process.env.DB_SERVER) {
-    console.error("❌ DB_SERVER tanımlı değil! .env dosyanı kontrol et.");
-    process.exit(1);
+let poolPromise = null;
+
+function buildDbConfig() {
+    if (!env.db.server) {
+        throw new Error('DB_SERVER is not defined. Check your .env file.');
+    }
+
+    return {
+        user: env.db.user,
+        password: env.db.password,
+        server: env.db.server,
+        database: env.db.database,
+        options: {
+            encrypt: env.db.encrypt,
+            trustServerCertificate: env.db.trustServerCertificate,
+        },
+        pool: {
+            max: 10,
+            min: 0,
+            idleTimeoutMillis: 30000,
+        },
+    };
 }
 
-const config = {
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    server: process.env.DB_SERVER,
-    database: process.env.DB_NAME,
-    options: {
-        encrypt: false, 
-        trustServerCertificate: true
-    },
-    pool: {
-        max: 10,
-        min: 0,
-        idleTimeoutMillis: 30000
+async function connectDB() {
+    if (!poolPromise) {
+        const config = buildDbConfig();
+        poolPromise = sql.connect(config)
+            .then((pool) => {
+                logger.info('Database connection established.');
+                return pool;
+            })
+            .catch((err) => {
+                poolPromise = null;
+                logger.error('Database connection failed', { error: err.message });
+                throw err;
+            });
     }
-};
+    return poolPromise;
+}
 
-const connectDB = async () => {
-    try {
-        const pool = await sql.connect(config);
-        console.log("✅ Veritabanı Bağlantısı Başarılı!");
-        return pool;
-    } catch (err) {
-        console.error("❌ Veritabanı Bağlantı Hatası:", err.message);
-        process.exit(1);
+async function closeDB() {
+    if (poolPromise) {
+        const pool = await poolPromise;
+        await pool.close();
+        poolPromise = null;
+        logger.info('Database connection closed.');
     }
-};
+}
 
-module.exports = { sql, connectDB };
+module.exports = { sql, connectDB, closeDB };

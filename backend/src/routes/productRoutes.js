@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const productController = require('../controllers/productController');
-const { protect } = require('../middleware/authMiddleware.js');
+const { protect } = require('../middleware/authMiddleware');
 
 // --- ÜRÜN ROTLARI ---
 router.post('/track', protect, (req, res) => productController.trackProduct(req, res));

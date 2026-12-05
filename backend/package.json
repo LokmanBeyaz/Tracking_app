@@ -1,20 +1,30 @@
 {
   "name": "price-tracker-backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "Node.js + Express + MSSQL backend with dynamic Puppeteer/Cheerio price scraping and FCM notifications",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js",
+    "migrate:v5": "node scripts/run_migrate_v5.js",
+    "migrate:v6": "node scripts/run_migrate_v6.js",
+    "migrate:v7": "node scripts/run_migrate_v7.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "keywords": [
+    "price-tracker",
+    "express",
+    "mssql",
+    "puppeteer",
+    "scraper",
+    "fcm"
+  ],
+  "license": "MIT",
   "dependencies": {
     "axios": "^1.13.5",
     "bcryptjs": "^3.0.3",
-    "body-parser": "^2.2.2",
     "cheerio": "^1.2.0",
-    "cors": "^2.8.6",
+    "cors": "^2.2.2",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "firebase-admin": "^13.7.0",

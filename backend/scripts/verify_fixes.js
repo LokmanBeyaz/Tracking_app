@@ -1,6 +1,6 @@
-const { connectDB, sql } = require('./db');
-const ScraperEngine = require('../services/scraper/ScraperEngine');
-const ConfigService = require('../services/scraper/ConfigService');
+const { connectDB } = require('../src/config/db');
+const ScraperEngine = require('../src/services/scraper/ScraperEngine');
+const ConfigService = require('../src/services/scraper/ConfigService');
 
 async function verifyFixes() {
     let pool;
